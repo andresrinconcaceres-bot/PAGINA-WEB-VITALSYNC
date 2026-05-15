@@ -1,0 +1,3459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitalSync — Monitor de Salud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#0BA87A;--teal-d:#06634A;--teal-l:#C8F5E8;--teal-m:#34D39A;
+  --ink:#081A14;--ink2:#143326;--muted:#3D6B58;--muted2:#7AA898;
+  --surface:#F2FBF7;--white:#FFFFFF;
+  --amber:#D97706;--amber-l:#FEF3C7;--amber-m:#F59E0B;
+  --red:#DC2626;--red-l:#FEE2E2;--red-m:#EF4444;
+  --blue:#1D4ED8;--blue-l:#DBEAFE;
+  --border:rgba(11,168,122,0.14);
+  --shadow:0 8px 32px rgba(6,99,74,0.12);
+  --shadow-lg:0 20px 60px rgba(6,99,74,0.16);
+}
+html,body{height:100%;scroll-behavior:smooth}
+body{font-family:'Figtree',sans-serif;background:var(--surface);color:var(--ink);overflow-x:hidden}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--teal-l);border-radius:99px}
+
+/* ════ AUTH SCREEN ════ */
+#auth-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#081A14 0%,#0d2a1e 50%,#06634A 100%);
+  position:relative;overflow:hidden;
+}
+.auth-bg-dots{
+  position:absolute;inset:0;opacity:.04;
+  background-image:radial-gradient(var(--teal) 1.5px,transparent 1.5px);
+  background-size:30px 30px;pointer-events:none;
+}
+.auth-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 50% 60% at 80% 20%,rgba(52,211,154,.12),transparent 60%),
+    radial-gradient(ellipse 40% 50% at 10% 80%,rgba(11,168,122,.10),transparent 55%);
+}
+.auth-card{
+  position:relative;z-index:2;
+  background:rgba(255,255,255,0.97);
+  border-radius:28px;padding:0;
+  width:100%;max-width:480px;
+  box-shadow:0 40px 100px rgba(0,0,0,.35);
+  overflow:hidden;
+  animation:authIn .5s ease both;
+}
+@keyframes authIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+.auth-top{
+  background:linear-gradient(135deg,var(--ink2),var(--teal-d));
+  padding:28px 32px 24px;
+  display:flex;align-items:center;gap:14px;
+}
+.auth-logo-mark{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--teal),var(--teal-m));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(11,168,122,.4);flex-shrink:0;
+}
+.auth-logo-mark svg{width:22px;height:22px;fill:white}
+.auth-brand-name{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:white}
+.auth-brand-tag{font-size:10px;color:rgba(255,255,255,.5);letter-spacing:.5px;margin-top:1px}
+.auth-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--white)}
+.auth-tab{
+  flex:1;padding:14px;text-align:center;font-size:13px;font-weight:600;
+  cursor:pointer;color:var(--muted2);border-bottom:2px solid transparent;
+  transition:all .2s;font-family:'Figtree',sans-serif;background:none;border-top:none;border-left:none;border-right:none;
+}
+.auth-tab.active{color:var(--teal-d);border-bottom-color:var(--teal)}
+.auth-body{padding:28px 32px 32px}
+
+/* Step indicator */
+.step-indicator{display:flex;align-items:center;gap:0;margin-bottom:26px}
+.step-dot{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;flex-shrink:0;
+  transition:all .3s;
+}
+.step-dot.done{background:var(--teal);color:white}
+.step-dot.active{background:var(--teal-d);color:white;box-shadow:0 0 0 4px var(--teal-l)}
+.step-dot.pending{background:var(--teal-l);color:var(--muted2)}
+.step-line{flex:1;height:2px;background:var(--teal-l);transition:background .3s}
+.step-line.done{background:var(--teal)}
+.step-labels{display:flex;justify-content:space-between;margin-top:6px;margin-bottom:24px}
+.step-label{font-size:10px;font-weight:600;letter-spacing:.3px;color:var(--muted2);text-align:center;flex:1}
+.step-label.active{color:var(--teal-d)}
+
+/* Form fields */
+.form-section-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:15px;
+  color:var(--ink);margin-bottom:18px;padding-bottom:10px;
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;
+}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-row.single{grid-template-columns:1fr}
+.field-group{margin-bottom:14px}
+.field-label{
+  font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:5px;display:block;
+}
+.field-label span{color:var(--red);margin-left:2px}
+.field-input{
+  width:100%;padding:10px 14px;border:1px solid var(--border);
+  border-radius:10px;font-size:13px;background:var(--surface);
+  font-family:'Figtree',sans-serif;color:var(--ink);outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.field-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-l)}
+.field-input::placeholder{color:var(--muted2)}
+.field-select{
+  width:100%;padding:10px 14px;border:1px solid var(--border);
+  border-radius:10px;font-size:13px;background:var(--surface);
+  font-family:'Figtree',sans-serif;color:var(--ink);outline:none;
+  cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237AA898' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+  transition:border-color .2s,box-shadow .2s;
+}
+.field-select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-l)}
+.field-hint{font-size:10px;color:var(--muted2);margin-top:4px}
+.field-error{font-size:10px;color:var(--red);margin-top:4px;display:none}
+
+/* Tags input for allergies, meds, diseases */
+.tags-input-wrap{
+  border:1px solid var(--border);border-radius:10px;
+  padding:8px 10px;background:var(--surface);
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  min-height:44px;cursor:text;transition:border-color .2s,box-shadow .2s;
+}
+.tags-input-wrap:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-l)}
+.tag{
+  background:var(--teal-l);color:var(--teal-d);
+  padding:3px 8px 3px 10px;border-radius:99px;font-size:11px;font-weight:500;
+  display:flex;align-items:center;gap:5px;
+}
+.tag-remove{cursor:pointer;font-size:14px;line-height:1;color:var(--teal-d);opacity:.6}
+.tag-remove:hover{opacity:1}
+.tags-bare-input{
+  border:none;outline:none;background:none;font-size:13px;
+  font-family:'Figtree',sans-serif;color:var(--ink);flex:1;min-width:80px;
+}
+
+/* Familiares */
+.familiar-entry{
+  border:1px solid var(--border);border-radius:12px;padding:14px;
+  margin-bottom:10px;background:var(--white);position:relative;
+}
+.familiar-remove{
+  position:absolute;top:10px;right:12px;
+  background:var(--red-l);color:var(--red);border:none;
+  border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;
+  font-family:'Figtree',sans-serif;font-weight:600;
+}
+.add-familiar-btn{
+  width:100%;padding:10px;border:1px dashed var(--teal-m);border-radius:10px;
+  background:var(--teal-l);color:var(--teal-d);font-size:13px;font-weight:600;
+  cursor:pointer;font-family:'Figtree',sans-serif;transition:all .2s;
+}
+.add-familiar-btn:hover{background:#b2f0df}
+
+/* Auth buttons */
+.auth-btn{
+  width:100%;padding:13px;border-radius:12px;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;border:none;transition:all .2s;letter-spacing:.3px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:6px;
+}
+.auth-btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:white;box-shadow:0 6px 20px rgba(11,168,122,.3)}
+.auth-btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(11,168,122,.4)}
+.auth-btn-outline{background:var(--surface);color:var(--teal-d);border:1px solid var(--border)}
+.auth-btn-outline:hover{background:var(--teal-l)}
+.auth-nav-row{display:flex;gap:10px;margin-top:10px}
+.auth-nav-row .auth-btn{margin-top:0}
+
+.auth-error{
+  background:var(--red-l);color:#7F1D1D;
+  border:1px solid #FCA5A5;border-radius:10px;
+  padding:10px 14px;font-size:12px;font-weight:500;
+  margin-bottom:14px;display:none;
+}
+.auth-success{
+  background:var(--teal-l);color:var(--teal-d);
+  border:1px solid var(--teal-m);border-radius:10px;
+  padding:10px 14px;font-size:12px;font-weight:500;
+  margin-bottom:14px;display:none;
+}
+.pass-toggle{position:relative}
+.pass-eye{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  cursor:pointer;color:var(--muted2);font-size:16px;user-select:none;
+}
+.divider{display:flex;align-items:center;gap:12px;margin:16px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.divider span{font-size:11px;color:var(--muted2)}
+
+
+/* ════ LANDING SCREEN ════ */
+#landing-screen{
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#071510 0%,#0a1f17 45%,#06634A 100%);
+  position:relative;overflow:hidden;
+  animation:pageIn .5s ease both;
+}
+#landing-screen .auth-bg-dots{opacity:.035}
+.landing-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 10%,rgba(52,211,154,.13),transparent 60%),
+    radial-gradient(ellipse 40% 45% at 85% 60%,rgba(11,168,122,.10),transparent 55%),
+    radial-gradient(ellipse 35% 40% at 12% 80%,rgba(52,211,154,.07),transparent 55%);
+}
+.landing-card{
+  position:relative;z-index:2;
+  width:100%;max-width:620px;
+  padding:52px 52px 44px;
+  text-align:center;
+}
+.landing-logo{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:36px}
+.landing-logo-mark{
+  width:58px;height:58px;border-radius:16px;
+  background:linear-gradient(135deg,var(--teal),var(--teal-d));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 28px rgba(11,168,122,.45);
+}
+.landing-logo-mark svg{width:30px;height:30px;fill:white}
+.landing-brand{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;color:white;letter-spacing:-0.5px}
+.landing-brand-tag{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:1.2px;text-transform:uppercase;margin-top:2px}
+.landing-headline{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(1.8rem,4vw,2.6rem);
+  color:white;line-height:1.1;margin-bottom:14px;
+}
+.landing-headline .accent{color:var(--teal-m)}
+.landing-sub{
+  font-size:1rem;color:rgba(255,255,255,.55);line-height:1.75;
+  max-width:460px;margin:0 auto 36px;
+}
+.landing-features{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  margin-bottom:40px;text-align:left;
+}
+.landing-feat{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  border-radius:14px;padding:14px 16px;
+  display:flex;align-items:flex-start;gap:10px;
+  transition:background .2s;
+}
+.landing-feat:hover{background:rgba(52,211,154,.08)}
+.landing-feat-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.landing-feat-title{font-size:12px;font-weight:700;color:rgba(255,255,255,.85);margin-bottom:3px}
+.landing-feat-desc{font-size:11px;color:rgba(255,255,255,.4);line-height:1.5}
+.landing-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.landing-btn{
+  padding:14px 32px;border-radius:14px;border:none;cursor:pointer;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:700;
+  letter-spacing:.3px;transition:all .2s;
+  display:flex;align-items:center;gap:8px;
+}
+.landing-btn-primary{
+  background:linear-gradient(135deg,var(--teal),var(--teal-d));color:white;
+  box-shadow:0 8px 24px rgba(11,168,122,.4);
+}
+.landing-btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(11,168,122,.5)}
+.landing-btn-outline{
+  background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);
+  border:1px solid rgba(255,255,255,.15);
+}
+.landing-btn-outline:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
+.landing-footer{margin-top:28px;font-size:11px;color:rgba(255,255,255,.25);letter-spacing:.3px}
+@media(max-width:600px){
+  .landing-card{padding:36px 24px 32px}
+  .landing-features{grid-template-columns:1fr}
+  .landing-ctas{flex-direction:column}
+  .landing-btn{justify-content:center}
+}
+
+/* ════ MAIN APP ════ */
+#app-screen{display:none}
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  height:64px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 5%;
+  background:rgba(242,251,247,0.92);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer}
+.logo-mark{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--teal),var(--teal-d));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(11,168,122,0.3);
+}
+.logo-mark svg{width:20px;height:20px;fill:white}
+.logo-name{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--ink)}
+.logo-tag{font-size:10px;color:var(--muted2);letter-spacing:.5px}
+.nav-menu{display:flex;align-items:center;gap:4px}
+.nav-btn{
+  background:none;border:none;padding:8px 15px;border-radius:99px;
+  font-family:'Figtree',sans-serif;font-size:13px;font-weight:500;
+  color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.nav-btn:hover{background:var(--teal-l);color:var(--teal-d)}
+.nav-btn.active{background:var(--teal-l);color:var(--teal-d);font-weight:600}
+.nav-sos{
+  background:var(--red-m);color:white;padding:8px 18px;border-radius:99px;
+  font-size:13px;font-weight:600;border:none;cursor:pointer;
+  box-shadow:0 4px 14px rgba(220,38,38,0.35);transition:all .2s;
+  font-family:'Figtree',sans-serif;display:flex;align-items:center;gap:6px;
+  animation:sos-pulse 2.5s infinite;
+}
+.nav-sos:hover{background:#B91C1C;transform:translateY(-1px)}
+.nav-user{
+  display:flex;align-items:center;gap:8px;padding:6px 14px;
+  border:1px solid var(--border);border-radius:99px;cursor:pointer;
+  background:var(--white);transition:all .2s;font-size:12px;color:var(--muted);
+}
+.nav-user:hover{border-color:var(--teal);color:var(--teal-d)}
+.nav-avatar{
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--teal-d));
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:white;flex-shrink:0;
+}
+@keyframes sos-pulse{0%,100%{box-shadow:0 4px 14px rgba(220,38,38,.35)}50%{box-shadow:0 4px 22px rgba(220,38,38,.6)}}
+
+.page{display:none;min-height:100vh;padding-top:64px;animation:pageIn .35s ease both}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.page-hero{padding:52px 5% 42px;border-bottom:1px solid var(--border);background:var(--white)}
+.page-hero-inner{max-width:1100px;margin:0 auto}
+.section-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--teal-l);color:var(--teal-d);
+  padding:5px 14px;border-radius:99px;font-size:11px;font-weight:600;
+  letter-spacing:.5px;margin-bottom:14px;
+}
+.page-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1.8rem,3.5vw,2.8rem);line-height:1.1;color:var(--ink);margin-bottom:10px}
+.page-sub{font-size:.98rem;color:var(--muted);max-width:580px;line-height:1.7}
+.page-body{padding:40px 5%;max-width:1100px;margin:0 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:24px}
+.card-sm{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:18px 20px}
+.blink{animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+/* HOME */
+.home-hero{
+  min-height:calc(100vh - 64px);padding:48px 5% 50px;
+  display:flex;flex-direction:column;align-items:center;
+  position:relative;overflow:hidden;
+}
+.home-glow{
+  position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 65% 50% at 50% -5%,rgba(52,211,154,.18),transparent 65%),
+    radial-gradient(ellipse 35% 40% at 88% 55%,rgba(11,168,122,.10),transparent 55%),
+    radial-gradient(ellipse 30% 35% at 8% 75%,rgba(52,211,154,.07),transparent 55%);
+}
+.home-dots{position:absolute;inset:0;z-index:0;opacity:.04;background-image:radial-gradient(var(--teal) 1.5px,transparent 1.5px);background-size:32px 32px}
+.home-top{position:relative;z-index:1;text-align:center;animation:fadeUp .6s ease both;width:100%;max-width:900px}
+.live-pill{display:inline-flex;align-items:center;gap:8px;background:var(--teal-l);color:var(--teal-d);padding:6px 16px;border-radius:99px;font-size:12px;font-weight:600;letter-spacing:.4px;margin-bottom:20px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:blink 1.5s infinite}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2.2rem,4.5vw,4rem);line-height:1.07;color:var(--ink)}
+.accent{color:var(--teal)}
+.hero-sub{font-size:clamp(.9rem,1.4vw,1.05rem);color:var(--muted);max-width:520px;line-height:1.75;margin:14px auto 0}
+.patient-bar{
+  position:relative;z-index:1;width:100%;max-width:900px;
+  background:var(--white);border:1px solid var(--border);border-radius:20px;
+  padding:18px 24px;display:flex;align-items:center;gap:16px;
+  margin-top:36px;box-shadow:var(--shadow);animation:fadeUp .6s .1s ease both;flex-wrap:wrap;
+}
+.pat-avatar{
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--teal-d));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:17px;color:white;flex-shrink:0;
+}
+.pat-info{flex:1}
+.pat-info h2{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700}
+.pat-info p{font-size:12px;color:var(--muted2);margin-top:2px}
+.status-pill{display:flex;align-items:center;gap:6px;padding:6px 16px;border-radius:99px;font-size:12px;font-weight:600}
+.sp-green{background:var(--teal-l);color:var(--teal-d)}
+.sp-amber{background:var(--amber-l);color:#7C2D12}
+.sp-red{background:var(--red-l);color:#7F1D1D}
+.sp-dot{width:9px;height:9px;border-radius:50%}
+.sp-green .sp-dot{background:var(--teal);animation:blink 1.5s infinite}
+.sp-amber .sp-dot{background:var(--amber-m)}
+.sp-red .sp-dot{background:var(--red-m);animation:blink 1s infinite}
+.pat-last{font-size:11px;color:var(--muted2);text-align:right}
+.pat-last strong{display:block;color:var(--ink);font-size:12px}
+
+/* Vitals */
+.vitals-wrap{position:relative;z-index:1;width:100%;max-width:900px;margin-top:18px;animation:fadeUp .6s .2s ease both}
+.vitals-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.vc{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:16px;transition:transform .2s,box-shadow .2s;cursor:default}
+.vc:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.vc-icon{font-size:20px;margin-bottom:8px}
+.vc-label{font-size:9px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted2)}
+.vc-val{font-family:'Syne',sans-serif;font-size:1.85rem;font-weight:700;color:var(--ink);line-height:1;margin:6px 0 2px}
+.vc-unit{font-size:10px;color:var(--muted2)}
+.vc-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:10px;font-weight:600;margin-top:8px}
+.cb-ok{background:var(--teal-l);color:var(--teal-d)}
+.cb-warn{background:var(--amber-l);color:#7C2D12}
+.cb-crit{background:var(--red-l);color:#7F1D1D}
+.vc-spark{height:28px;margin-top:10px}
+.vc-spark svg{width:100%;height:28px}
+
+.stats-bar{
+  position:relative;z-index:1;width:100%;max-width:900px;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--white);border:1px solid var(--border);border-radius:16px;
+  overflow:hidden;box-shadow:var(--shadow);margin-top:18px;animation:fadeUp .6s .3s ease both;
+}
+.stat{padding:18px 14px;text-align:center;border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-n{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:700;color:var(--teal)}
+.stat-l{font-size:11px;color:var(--muted2);margin-top:4px}
+
+.cg-strip{
+  position:relative;z-index:1;width:100%;max-width:900px;
+  background:var(--white);border:1px solid var(--border);border-radius:16px;
+  padding:16px 22px;margin-top:18px;animation:fadeUp .6s .35s ease both;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.cg-strip-label{font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--muted2);margin-right:4px}
+.cg-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;position:relative}
+.cg-online::after{content:'';position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--white)}
+.cg-strip .cg-item{display:flex;align-items:center;gap:7px}
+.cg-item span{font-size:12px;color:var(--muted)}
+.cg-strip-right{margin-left:auto;font-size:12px;color:var(--muted2)}
+.cg-strip-right strong{color:var(--ink)}
+
+/* PACIENTE PAGE */
+.info-section{margin-bottom:28px}
+.info-section-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:14px;
+  color:var(--ink);margin-bottom:14px;padding-bottom:8px;
+  border-bottom:2px solid var(--teal-l);display:flex;align-items:center;gap:8px;
+}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.info-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.info-item-label{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--muted2);margin-bottom:4px}
+.info-item-val{font-size:13px;font-weight:500;color:var(--ink)}
+.tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.info-tag-teal{background:var(--teal-l);color:var(--teal-d);padding:3px 10px;border-radius:99px;font-size:11px;font-weight:500}
+.info-tag-amber{background:var(--amber-l);color:#7C2D12;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:500}
+.info-tag-red{background:var(--red-l);color:#7F1D1D;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:500}
+.info-tag-blue{background:var(--blue-l);color:var(--blue);padding:3px 10px;border-radius:99px;font-size:11px;font-weight:500}
+.blood-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--red-m),var(--red));
+  color:white;font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;
+  box-shadow:0 4px 14px rgba(220,38,38,.3);
+}
+.familiar-card{
+  background:var(--white);border:1px solid var(--border);border-radius:14px;
+  padding:14px 18px;display:flex;align-items:center;gap:12px;
+}
+.fam-av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--blue-l),var(--blue));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--blue);flex-shrink:0}
+.fam-name{font-size:13px;font-weight:600;color:var(--ink)}
+.fam-phone{font-size:11px;color:var(--muted2);margin-top:2px}
+
+/* REPORTES */
+.report-card{border-radius:16px;padding:16px 20px;display:flex;align-items:flex-start;gap:14px;border:1px solid;transition:transform .2s,box-shadow .2s;cursor:default}
+.report-card:hover{transform:translateX(3px);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.rc-green{background:linear-gradient(135deg,#D1FAE5,#ECFDF5);border-color:#6EE7B7}
+.rc-amber{background:linear-gradient(135deg,#FEF3C7,#FFFBEB);border-color:#FCD34D}
+.rc-red{background:linear-gradient(135deg,#FEE2E2,#FFF5F5);border-color:#FCA5A5}
+.rc-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.rc-dot-g{background:#059669}
+.rc-dot-a{background:#D97706}
+.rc-dot-r{background:#DC2626;animation:blink 1s infinite}
+.rc-body{flex:1}
+.rc-body h4{font-size:13px;font-weight:600;margin-bottom:4px}
+.rc-body p{font-size:12px;line-height:1.55;opacity:.85}
+.rc-meta{font-size:11px;opacity:.65;margin-top:5px}
+.rc-green h4{color:#064E3B}.rc-amber h4{color:#78350F}.rc-red h4{color:#7F1D1D}
+.rc-green p,.rc-green .rc-meta{color:#065F46}
+.rc-amber p,.rc-amber .rc-meta{color:#92400E}
+.rc-red p,.rc-red .rc-meta{color:#991B1B}
+.rc-badge{padding:3px 10px;border-radius:99px;font-size:10px;font-weight:600;flex-shrink:0}
+.rcb-g{background:#059669;color:white}
+.rcb-a{background:#D97706;color:white}
+.rcb-r{background:#DC2626;color:white;animation:sos-pulse 1.5s infinite}
+@keyframes sos-pulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 10px rgba(220,38,38,.5)}}
+.color-guide{display:flex;flex-direction:column;gap:12px}
+.cg-row{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--white);transition:box-shadow .2s}
+.cg-row:hover{box-shadow:var(--shadow)}
+.color-dot{width:18px;height:18px;border-radius:50%;flex-shrink:0;margin-top:2px}
+.week-chart{display:flex;align-items:flex-end;gap:6px;height:60px}
+.wc-bar{flex:1;border-radius:6px 6px 0 0;transition:opacity .2s;cursor:pointer}
+.wc-bar:hover{opacity:.75}
+.wc-days{display:flex;justify-content:space-between;margin-top:5px}
+.wc-days span{font-size:10px;color:var(--muted2);flex:1;text-align:center}
+
+/* IA */
+.ai-window{background:var(--white);border:1px solid var(--border);border-radius:24px;overflow:hidden;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;height:520px}
+.ai-header{background:var(--ink2);padding:16px 22px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.ai-av{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--teal-d));display:flex;align-items:center;justify-content:center;font-size:20px}
+.ai-hname{color:white;font-weight:600;font-size:14px}
+.ai-hsub{color:rgba(255,255,255,.5);font-size:11px;margin-top:1px}
+.ai-online{margin-left:auto;display:flex;align-items:center;gap:5px;background:rgba(52,211,154,.15);color:var(--teal-m);padding:5px 12px;border-radius:99px;font-size:11px;font-weight:500}
+.ai-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.ai-msg{max-width:82%;padding:11px 15px;border-radius:14px;font-size:13px;line-height:1.55}
+.ai-from{background:var(--surface);border:1px solid var(--border);border-radius:4px 14px 14px 14px;color:var(--ink);align-self:flex-start}
+.ai-to{background:var(--teal);color:white;border-radius:14px 4px 14px 14px;align-self:flex-end}
+.ai-typing{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:4px 14px 14px 14px;padding:13px 18px;display:flex;gap:5px;align-items:center}
+.ai-typing span{width:7px;height:7px;border-radius:50%;background:var(--muted2);animation:typing .9s infinite}
+.ai-typing span:nth-child(2){animation-delay:.15s}
+.ai-typing span:nth-child(3){animation-delay:.3s}
+@keyframes typing{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-4px);opacity:1}}
+.ai-chips{padding:8px 16px 12px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border);flex-shrink:0}
+.ai-chip{background:var(--surface);color:var(--teal-d);padding:5px 12px;border-radius:99px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);font-family:'Figtree',sans-serif;transition:all .15s}
+.ai-chip:hover{background:var(--teal-l);border-color:var(--teal-m)}
+.ai-input-row{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-shrink:0}
+.ai-input{flex:1;padding:10px 16px;border:1px solid var(--border);border-radius:99px;font-size:13px;background:var(--surface);font-family:'Figtree',sans-serif;color:var(--ink);outline:none;transition:border-color .2s}
+.ai-input:focus{border-color:var(--teal)}
+.ai-send{width:40px;height:40px;border-radius:50%;background:var(--teal);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.ai-send:hover{background:var(--teal-d)}
+.ai-send svg{width:18px;height:18px;fill:white}
+
+/* RECORDATORIOS */
+.med-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:18px 20px;display:flex;align-items:center;gap:16px;transition:box-shadow .2s}
+.med-card:hover{box-shadow:var(--shadow)}
+.med-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.med-icon-teal{background:var(--teal-l)}
+.med-icon-amber{background:var(--amber-l)}
+.med-icon-blue{background:var(--blue-l)}
+.med-name{font-size:14px;font-weight:600;color:var(--ink)}
+.med-dose{font-size:12px;color:var(--muted2);margin-top:2px}
+.med-time{margin-left:auto;text-align:right}
+.med-time-val{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--teal)}
+.med-time-label{font-size:10px;color:var(--muted2);margin-top:2px}
+.med-check{width:28px;height:28px;border-radius:8px;border:2px solid var(--border);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.med-check.checked{background:var(--teal);border-color:var(--teal)}
+.med-check.checked::after{content:'✓';color:white;font-size:13px;font-weight:700}
+
+/* EMERGENCIA */
+#page-emergencia{background:linear-gradient(160deg,#071510 0%,#0d2218 50%,#06634A 100%);color:white}
+#page-emergencia .page-hero{background:transparent;border-color:rgba(255,255,255,.06)}
+#page-emergencia .page-title{color:white}
+#page-emergencia .page-sub{color:rgba(255,255,255,.5)}
+#page-emergencia .section-tag{background:rgba(52,211,154,.15);color:var(--teal-m)}
+.contact-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+.con-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.contact-row h4{color:white;font-size:13px;font-weight:600}
+.contact-row p{color:rgba(255,255,255,.45);font-size:11px;margin-top:1px}
+.call-btn{margin-left:auto;background:var(--teal);color:white;border:none;padding:7px 16px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Figtree',sans-serif;transition:background .2s;flex-shrink:0}
+.call-btn:hover{background:var(--teal-d)}
+.sos-panel{background:linear-gradient(135deg,rgba(220,38,38,.15),rgba(220,38,38,.08));border:1px solid rgba(220,38,38,.25);border-radius:20px;padding:24px}
+.sos-panel h3{color:white;font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:12px}
+.sos-panel p{color:rgba(255,255,255,.6);font-size:12px;line-height:1.7}
+.sos-btn{width:100%;padding:16px;border-radius:14px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;background:linear-gradient(135deg,#DC2626,#991B1B);color:white;box-shadow:0 8px 24px rgba(220,38,38,.4);margin:18px 0 0;letter-spacing:.5px;animation:sos-pulse 2s infinite;transition:all .2s}
+.sos-btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(220,38,38,.5)}
+.sos-confirm{background:rgba(220,38,38,.2);border:1px solid rgba(220,38,38,.4);border-radius:14px;padding:16px 18px;margin-top:16px;display:none}
+.sos-confirm.show{display:block;animation:fadeUp .3s ease both}
+.sos-confirm h4{color:white;font-size:13px;font-weight:700;margin-bottom:6px}
+.sos-confirm p{color:rgba(255,255,255,.55);font-size:12px;margin-bottom:0}
+.emerg-auto{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 20px;margin-top:16px}
+.emerg-auto h4{color:rgba(255,255,255,.7);font-size:12px;font-weight:600;margin-bottom:6px}
+.emerg-auto p{color:rgba(255,255,255,.4);font-size:12px;line-height:1.65}
+
+
+/* AUTH ROLE PICKER */
+.role-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.role-card{
+  text-align:left;border:1px solid var(--border);background:var(--white);border-radius:16px;
+  padding:18px 18px 16px;cursor:pointer;transition:all .2s;font-family:'Figtree',sans-serif;
+}
+.role-card:hover{border-color:var(--teal);box-shadow:var(--shadow);transform:translateY(-2px)}
+.role-icon{font-size:26px;margin-bottom:10px}
+.role-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--ink);margin-bottom:6px}
+.role-sub{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* RECORDATORIOS AVANZADOS */
+.mini-form-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--ink);
+  margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);
+}
+.mini-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.mini-btn{
+  border:none;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700;cursor:pointer;
+  font-family:'Figtree',sans-serif;transition:all .2s;
+}
+.mini-btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:white;box-shadow:0 8px 20px rgba(11,168,122,.22)}
+.mini-btn-primary:hover{transform:translateY(-1px)}
+.mini-btn-outline{background:var(--surface);color:var(--teal-d);border:1px solid var(--border)}
+.mini-btn-outline:hover{background:var(--teal-l)}
+.mini-btn-danger{background:var(--red-l);color:#7F1D1D;border:1px solid #FCA5A5}
+.mini-btn-danger:hover{background:#fcd6d6}
+.mini-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;
+  background:var(--teal-l);color:var(--teal-d);font-size:11px;font-weight:700;
+}
+.schedule-card{
+  background:var(--white);border:1px solid var(--border);border-radius:16px;padding:16px 18px;
+  display:flex;gap:14px;align-items:flex-start;transition:box-shadow .2s;
+}
+.schedule-card:hover{box-shadow:var(--shadow)}
+.schedule-icon{
+  width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  background:var(--teal-l);font-size:20px;flex-shrink:0;
+}
+.schedule-main{flex:1}
+.schedule-title{font-size:14px;font-weight:700;color:var(--ink)}
+.schedule-sub{font-size:12px;color:var(--muted2);margin-top:4px;line-height:1.55}
+.schedule-right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.schedule-time{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;color:var(--teal-d);line-height:1;
+}
+.schedule-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.schedule-tag{
+  padding:4px 8px;border-radius:99px;background:var(--surface);color:var(--muted);font-size:10px;font-weight:700;
+}
+.schedule-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.taken-toggle{
+  width:30px;height:30px;border-radius:9px;border:2px solid var(--border);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;background:var(--white);
+}
+.taken-toggle.checked{background:var(--teal);border-color:var(--teal)}
+.taken-toggle.checked::after{content:'✓';color:white;font-weight:800}
+
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.calendar-nav-btn{
+  width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;font-size:15px;color:var(--ink);transition:all .2s;
+}
+.calendar-nav-btn:hover{background:var(--teal-l);border-color:var(--teal)}
+.calendar-month{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--ink)}
+.calendar-weekdays{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;
+}
+.calendar-weekdays span{
+  text-align:center;font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.4px;
+}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calendar-day{
+  min-height:72px;border:1px solid var(--border);border-radius:12px;background:var(--white);padding:8px 6px;
+  cursor:pointer;transition:all .2s;position:relative;display:flex;flex-direction:column;gap:6px;
+}
+.calendar-day:hover{box-shadow:var(--shadow)}
+.calendar-day.muted{background:rgba(242,251,247,.6);color:var(--muted2)}
+.calendar-day.selected{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-l)}
+.calendar-day.today{background:linear-gradient(180deg,rgba(11,168,122,.08),var(--white))}
+.calendar-day-num{font-size:11px;font-weight:700;color:var(--ink)}
+.calendar-dot-wrap{display:flex;flex-wrap:wrap;gap:4px}
+.calendar-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--teal);
+}
+.calendar-count{margin-top:auto;font-size:10px;color:var(--muted2)}
+.empty-state{
+  background:var(--white);border:1px dashed var(--border);border-radius:16px;padding:18px;
+  text-align:center;font-size:12px;color:var(--muted2);
+}
+
+.field-input.invalid{border-color:var(--red)!important;box-shadow:0 0 0 3px var(--red-l)!important}
+.field-input.valid{border-color:var(--teal)!important}
+.field-hint-error{font-size:10px;color:var(--red);margin-top:4px;display:block}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .vitals-grid{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr 1fr}
+  .stats-bar{grid-template-columns:repeat(2,1fr)}
+  .stats-bar .stat:nth-child(2){border-right:none}
+  .stats-bar .stat:nth-child(3){border-top:1px solid var(--border)}
+  .info-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .nav-btn span:last-child{display:none}
+  .vitals-grid{grid-template-columns:repeat(2,1fr)}
+  .grid3{grid-template-columns:1fr}
+  h1{font-size:2rem}
+  .patient-bar{flex-wrap:wrap}
+  .auth-card{margin:16px}
+  .auth-body{padding:20px}
+  .field-row{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr}
+}
+
+
+/* ════ EXTENSIONES (glucosa, reportes semanal, GPS, notificaciones) ════ */
+.toast{position:fixed;right:16px;bottom:16px;z-index:9999;background:rgba(8,26,20,.92);color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.25);max-width:340px;font-size:12px;line-height:1.5;display:none}
+.toast.show{display:block;animation:pageIn .25s ease both}
+.inline-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.small-btn{border:none;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:'Figtree',sans-serif;transition:all .2s}
+.small-btn.primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff}
+.small-btn.ghost{background:var(--surface);color:var(--teal-d);border:1px solid var(--border)}
+.small-btn.danger{background:var(--red-l);color:#7F1D1D;border:1px solid #FCA5A5}
+.file-drop{border:1px dashed var(--border);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:8px}
+.file-drop input{font-size:12px}
+.mini-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.mini-kpi .k{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:12px}
+.mini-kpi .k b{display:block;font-family:'Syne',sans-serif;font-size:18px;color:var(--teal)}
+.mini-kpi .k span{font-size:10px;color:var(--muted2)}
+.glucose-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+@media(max-width:900px){.glucose-grid{grid-template-columns:1fr}}
+.hist-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hist-item{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--border);border-radius:14px;padding:12px}
+.hist-pill{padding:4px 10px;border-radius:99px;font-size:10px;font-weight:800}
+.hp-ok{background:var(--teal-l);color:var(--teal-d)}
+.hp-warn{background:var(--amber-l);color:#7C2D12}
+.hp-crit{background:var(--red-l);color:#7F1D1D}
+.week-canvas{width:100%;background:var(--white);border:1px solid var(--border);border-radius:14px}
+
+
+
+/* PHONE FIELD WITH COUNTRY CODE */
+.phone-field-wrap{display:flex;gap:8px}
+.phone-field-wrap .field-select{flex:0 0 110px;min-width:110px;padding-left:10px;padding-right:28px;background-position:right 8px center;font-size:12px}
+.phone-field-wrap .field-input{flex:1;min-width:0}
+@media(max-width:600px){.phone-field-wrap .field-select{flex:0 0 100px;min-width:100px;font-size:11px}}
+
+
+
+/* ════ INVITADO: modal de acceso requerido ════ */
+.vs-gate{position:fixed;inset:0;background:rgba(8,26,20,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:2000;padding:18px}
+.vs-gate-card{width:100%;max-width:520px;background:rgba(255,255,255,.98);border:1px solid var(--border);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.25);overflow:hidden;animation:authIn .35s ease both}
+.vs-gate-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:linear-gradient(135deg,var(--ink2),var(--teal-d))}
+.vs-gate-title{font-family:'Syne',sans-serif;font-weight:800;color:#fff;font-size:14px;letter-spacing:.2px}
+.vs-gate-x{border:none;background:rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1}
+.vs-gate-x:hover{background:rgba(255,255,255,.2)}
+.vs-gate-body{padding:18px}
+.vs-gate-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.nav-user{appearance:none;-webkit-appearance:none}
+
+
+
+/* ════ FILE INPUT BONITO (Reportes) ════ */
+.vs-file-hidden{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.vs-file-btn{background:var(--teal-l)!important;color:var(--teal-d)!important;border:1px solid rgba(11,168,122,.22)!important}
+.vs-file-btn:hover{background:#b2f0df!important;border-color:rgba(11,168,122,.35)!important}
+.vs-file-name{font-size:12px;color:var(--muted);padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--white)}
+@media(max-width:600px){.vs-file-name{width:100%}}
+
+</style>
+</head>
+<body>
+
+
+<!-- ═══════════════ LANDING SCREEN ═══════════════ -->
+<div id="landing-screen" style="display:none">
+  <div class="auth-bg-dots"></div>
+  <div class="landing-glow"></div>
+
+  <div class="landing-card">
+    <div class="landing-logo">
+      <div class="landing-logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"/></svg>
+      </div>
+      <div>
+        <div class="landing-brand">VitalSync</div>
+        <div class="landing-brand-tag">Monitor de Salud</div>
+      </div>
+    </div>
+
+    <h1 class="landing-headline">Tu salud, bajo<br><span class="accent">control total</span></h1>
+    <p class="landing-sub">
+      Plataforma de monitoreo médico en tiempo real para pacientes y cuidadores.
+      Vigilancia continua de signos vitales, medicación, citas y protocolos de emergencia.
+    </p>
+
+    <div class="landing-features">
+      <div class="landing-feat">
+        <div class="landing-feat-icon">❤️</div>
+        <div>
+          <div class="landing-feat-title">Signos vitales en vivo</div>
+          <div class="landing-feat-desc">FC, SpO₂, glucosa, presión y más, actualizados en tiempo real.</div>
+        </div>
+      </div>
+      <div class="landing-feat">
+        <div class="landing-feat-icon">💊</div>
+        <div>
+          <div class="landing-feat-title">Gestión de medicación</div>
+          <div class="landing-feat-desc">Recordatorios automáticos y seguimiento de dosis diarias.</div>
+        </div>
+      </div>
+      <div class="landing-feat">
+        <div class="landing-feat-icon">🤖</div>
+        <div>
+          <div class="landing-feat-title">Asistente IA Médico</div>
+          <div class="landing-feat-desc">Consultas inteligentes sobre síntomas y el historial del paciente.</div>
+        </div>
+      </div>
+      <div class="landing-feat">
+        <div class="landing-feat-icon">🚨</div>
+        <div>
+          <div class="landing-feat-title">Protocolo de emergencia</div>
+          <div class="landing-feat-desc">Activación SOS con notificación automática a cuidadores y hospitales.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-ctas">
+      <button class="landing-btn landing-btn-primary" onclick="goToLogin()">
+        🔐 Iniciar Sesión
+      </button>
+      <button class="landing-btn landing-btn-outline" onclick="goToRegister()">
+        ✨ Crear cuenta gratis
+      </button>
+    </div>
+
+    <div class="landing-footer">VitalSync · Versión 2025 · Tu información está protegida</div>
+  </div>
+</div>
+
+<!-- ═══════════════ AUTH SCREEN ═══════════════ -->
+<div id="auth-screen" style="display:none">
+  <div class="auth-bg-dots"></div>
+  <div class="auth-glow"></div>
+
+  <div class="auth-card">
+    <div class="auth-top">
+      <div class="auth-logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"/></svg>
+      </div>
+      <div>
+        <div class="auth-brand-name">VitalSync</div>
+        <div class="auth-brand-tag">MONITOR DE SALUD · ACCESO SEGURO</div>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Iniciar Sesión</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Registrarse</button>
+    </div>
+
+    <!-- ── LOGIN ── -->
+    <div id="form-login" class="auth-body">
+      <div class="auth-error" id="login-error"></div>
+      <div class="auth-success" id="login-success"></div>
+      <div class="field-group">
+        <label class="field-label">Correo electrónico <span>*</span></label>
+        <input type="email" class="field-input" id="login-email" placeholder="tu@correo.com">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Contraseña <span>*</span></label>
+        <div class="pass-toggle">
+          <input type="password" class="field-input" id="login-pass" placeholder="••••••••" style="padding-right:40px">
+          <span class="pass-eye" onclick="togglePass('login-pass',this)">👁</span>
+        </div>
+      </div>
+      <button class="auth-btn auth-btn-primary" onclick="doLogin()">🔐 Iniciar Sesión</button>
+      <div class="divider"><span>¿No tienes cuenta?</span></div>
+      <button class="auth-btn auth-btn-outline" onclick="switchTab('register')">Crear cuenta nueva</button>
+    </div>
+
+    <!-- ── REGISTRO: SELECCIÓN DE ROL ── -->
+    <div id="form-register-role" class="auth-body" style="display:none">
+      <div class="auth-error" id="register-role-error"></div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--ink);margin-bottom:8px">Selecciona tu tipo de registro</div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:18px">
+        Puedes crear una cuenta como paciente o como cuidador. El cuidador se vincula con el paciente usando la cédula
+        y el nombre completo del paciente.
+      </p>
+
+      <div class="role-grid">
+        <button class="role-card" onclick="openRegisterForm('patient')" type="button">
+          <div class="role-icon">🧑‍⚕️</div>
+          <div class="role-title">Registrarse como paciente</div>
+          <div class="role-sub">Crea tu cuenta, guarda tus datos y administra medicación y citas.</div>
+        </button>
+        <button class="role-card" onclick="openRegisterForm('caregiver')" type="button">
+          <div class="role-icon">🛡️</div>
+          <div class="role-title">Registrarse como cuidador</div>
+          <div class="role-sub">Crea tu cuenta y vincúlate a un paciente con su cédula y nombre completo.</div>
+        </button>
+      </div>
+
+      <div class="divider"><span>¿Ya tienes cuenta?</span></div>
+      <button class="auth-btn auth-btn-outline" onclick="switchTab('login')">Volver a iniciar sesión</button>
+    </div>
+
+    <!-- ── REGISTRO PACIENTE ── -->
+    <div id="form-register-patient" class="auth-body" style="display:none;max-height:72vh;overflow-y:auto">
+      <div class="form-section-title">🧑‍⚕️ Registro de paciente</div>
+      <div class="auth-error" id="patient-register-error"></div>
+      <div class="field-row single">
+        <div class="field-group">
+          <label class="field-label">Nombre completo <span>*</span></label>
+          <input type="text" class="field-input" id="rp-fullname" placeholder="Ej: Roberto Méndez Ríos">
+        </div>
+      </div>
+      
+<div class="field-row">
+  <div class="field-group">
+    <label class="field-label">Tipo de documento <span>*</span></label>
+    <select class="field-select" id="rp-doctype">
+      <option value="">Seleccionar…</option>
+      <option value="CC">CC — Cédula de Ciudadanía</option>
+      <option value="TI">TI — Tarjeta de Identidad</option>
+      <option value="CE">CE — Cédula de Extranjería</option>
+      <option value="PA">PA — Pasaporte</option>
+      <option value="RC">RC — Registro Civil</option>
+      <option value="PEP">PEP — Permiso Especial</option>
+    </select>
+  </div>
+  <div class="field-group">
+    <label class="field-label">Número de documento <span>*</span></label>
+    <input type="text" class="field-input" id="rp-id" placeholder="Solo números">
+  </div>
+</div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Correo electrónico <span>*</span></label>
+          <input type="email" class="field-input" id="rp-email" placeholder="correo@ejemplo.com">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Tipo de sangre <span>*</span></label>
+          <select class="field-select" id="rp-blood">
+            <option value="">Seleccionar…</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          
+<label class="field-label">EPS <span>*</span></label>
+<select class="field-select" id="rp-eps">
+  <option value="">Seleccionar EPS…</option>
+  <option value="Nueva EPS">Nueva EPS</option>
+  <option value="Sanitas">Sanitas</option>
+  <option value="Sura">Sura</option>
+  <option value="Compensar">Compensar</option>
+  <option value="Famisanar">Famisanar</option>
+  <option value="Salud Total">Salud Total</option>
+  <option value="Mutual Ser">Mutual Ser</option>
+  <option value="Coosalud">Coosalud</option>
+</select>
+
+        </div>
+        <div class="field-group">
+          <label class="field-label">Dirección <span>*</span></label>
+          <input type="text" class="field-input" id="rp-address" placeholder="Calle, barrio, ciudad">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Enfermedades o condiciones <span>*</span></label>
+        <div class="tags-input-wrap" id="rp-wrap-conditions" onclick="document.getElementById('rp-condition-input').focus()">
+          <input type="text" class="tags-bare-input" id="rp-condition-input" placeholder="Escribe y presiona Enter">
+ <div class="inline-actions">
+  <button type="button" class="small-btn ghost" id="btn-add-condition">➕ Agregar condición</button>
+  <span class="field-hint">En celular usa este botón (no depende de Enter).</span>
+ </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Alergias <span>*</span></label>
+        <div class="tags-input-wrap" id="rp-wrap-allergies" onclick="document.getElementById('rp-allergy-input').focus()">
+          <input type="text" class="tags-bare-input" id="rp-allergy-input" placeholder='Escribe "Ninguna" si no aplica'>
+ <div class="inline-actions">
+  <button type="button" class="small-btn ghost" id="btn-add-allergy">➕ Agregar alergia</button>
+  <span class="field-hint">En celular usa este botón (no depende de Enter).</span>
+ </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Medicamentos actuales <em style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</em></label>
+        <div class="tags-input-wrap" id="rp-wrap-meds" onclick="document.getElementById('rp-med-input').focus()">
+          <input type="text" class="tags-bare-input" id="rp-med-input" placeholder="Ej: Metformina 500 mg">
+ <div class="inline-actions">
+  <button type="button" class="small-btn ghost" id="btn-add-med">➕ Agregar medicamento</button>
+  <span class="field-hint">En celular usa este botón (no depende de Enter).</span>
+ </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Contraseña <span>*</span></label>
+          <div class="pass-toggle">
+            <input type="password" class="field-input" id="rp-pass" placeholder="Mínimo 6 caracteres" style="padding-right:40px">
+            <span class="pass-eye" onclick="togglePass('rp-pass',this)">👁</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Confirmar contraseña <span>*</span></label>
+          <div class="pass-toggle">
+            <input type="password" class="field-input" id="rp-pass2" placeholder="Repite la contraseña" style="padding-right:40px">
+            <span class="pass-eye" onclick="togglePass('rp-pass2',this)">👁</span>
+          </div>
+        </div>
+      </div>
+      <div class="auth-nav-row">
+        <button class="auth-btn auth-btn-outline" onclick="backToRegisterRole()" style="flex:.45">← Volver</button>
+        <button class="auth-btn auth-btn-primary" onclick="registerPatient()" style="flex:1">✅ Crear cuenta de paciente</button>
+      </div>
+    </div>
+
+    <!-- ── REGISTRO CUIDADOR ── -->
+    <div id="form-register-caregiver" class="auth-body" style="display:none;max-height:72vh;overflow-y:auto">
+      <div class="form-section-title">🛡️ Registro de cuidador</div>
+      <div class="auth-error" id="caregiver-register-error"></div>
+      <div class="field-row single">
+        <div class="field-group">
+          <label class="field-label">Nombre completo <span>*</span></label>
+          <input type="text" class="field-input" id="rc-fullname" placeholder="Ej: María García López">
+        </div>
+      </div>
+      
+<div class="field-row">
+  <div class="field-group">
+    <label class="field-label">Tipo de documento <span>*</span></label>
+    <select class="field-select" id="rc-doctype">
+      <option value="">Seleccionar…</option>
+      <option value="CC">CC — Cédula de Ciudadanía</option>
+      <option value="TI">TI — Tarjeta de Identidad</option>
+      <option value="CE">CE — Cédula de Extranjería</option>
+      <option value="PA">PA — Pasaporte</option>
+      <option value="RC">RC — Registro Civil</option>
+      <option value="PEP">PEP — Permiso Especial</option>
+    </select>
+  </div>
+  <div class="field-group">
+    <label class="field-label">Número de documento <span>*</span></label>
+    <input type="text" class="field-input" id="rc-id" placeholder="Solo números">
+  </div>
+</div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Correo electrónico <span>*</span></label>
+          <input type="email" class="field-input" id="rc-email" placeholder="correo@ejemplo.com">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Relación con el paciente</label>
+          <input type="text" class="field-input" id="rc-relation" placeholder="Ej: hija, cuidador, médico">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Contraseña <span>*</span></label>
+          <div class="pass-toggle">
+            <input type="password" class="field-input" id="rc-pass" placeholder="Mínimo 6 caracteres" style="padding-right:40px">
+            <span class="pass-eye" onclick="togglePass('rc-pass',this)">👁</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Confirmar contraseña <span>*</span></label>
+          <div class="pass-toggle">
+            <input type="password" class="field-input" id="rc-pass2" placeholder="Repite la contraseña" style="padding-right:40px">
+            <span class="pass-eye" onclick="togglePass('rc-pass2',this)">👁</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section-title" style="margin-top:6px">🔗 Vinculación con paciente</div>
+      
+<div class="field-row">
+  <div class="field-group">
+    <label class="field-label">Tipo de documento del paciente <span>*</span></label>
+    <select class="field-select" id="rc-patient-doctype">
+      <option value="">Seleccionar…</option>
+      <option value="CC">CC — Cédula de Ciudadanía</option>
+      <option value="TI">TI — Tarjeta de Identidad</option>
+      <option value="CE">CE — Cédula de Extranjería</option>
+      <option value="PA">PA — Pasaporte</option>
+      <option value="RC">RC — Registro Civil</option>
+      <option value="PEP">PEP — Permiso Especial</option>
+    </select>
+  </div>
+  <div class="field-group">
+    <label class="field-label">Número de documento del paciente <span>*</span></label>
+    <input type="text" class="field-input" id="rc-patient-id" placeholder="Solo números">
+  </div>
+</div>
+
+      <div class="field-hint" style="margin-bottom:10px">La vinculación valida la cédula y el nombre del paciente sin distinguir mayúsculas ni tildes.</div>
+
+      <div class="auth-nav-row">
+        <button class="auth-btn auth-btn-outline" onclick="backToRegisterRole()" style="flex:.45">← Volver</button>
+        <button class="auth-btn auth-btn-primary" onclick="registerCaregiver()" style="flex:1">✅ Crear cuenta de cuidador</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════ APP SCREEN ═══════════════ -->
+<div id="app-screen" style="display:block">
+
+<nav>
+  <div class="logo" onclick="showPage('home')">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"/></svg>
+    </div>
+    <div>
+      <div class="logo-name">VitalSync</div>
+      <div class="logo-tag">MONITOR DE SALUD</div>
+    </div>
+  </div>
+
+  <div class="nav-menu">
+    <button class="nav-btn active" id="nav-home" onclick="showPage('home')"><span>📊</span><span>Inicio</span></button>
+    <button class="nav-btn" id="nav-paciente" onclick="showPage('paciente')"><span>🧾</span><span>Paciente</span></button>
+    <button class="nav-btn" id="nav-reportes" onclick="showPage('reportes')"><span>📋</span><span>Reportes</span></button>
+    <button class="nav-btn" id="nav-ia" onclick="showPage('ia')"><span>🤖</span><span>IA Médica</span></button>
+    <button class="nav-btn" id="nav-recordatorios" onclick="showPage('recordatorios')"><span>⏰</span><span>Recordatorios</span></button>
+    <button class="nav-sos" onclick="showPage('emergencia')"><span>🚨</span><span>Emergencia</span></button>
+    
+<button class="nav-user" id="nav-login-btn" type="button" style="display:none" onclick="openAuth('login')">
+  <div class="nav-avatar" style="background:linear-gradient(135deg,var(--teal),var(--teal-d))">🔐</div>
+  <span>Acceder</span>
+</button>
+<div class="nav-user" id="nav-user-logged" onclick="doLogout()">
+      <div class="nav-avatar" id="nav-avatar-text">?</div>
+      <span id="nav-username-label">Usuario</span>
+      <span style="font-size:10px;opacity:.6">· Salir</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ PÁGINA INICIO ═══ -->
+<div id="page-home" class="page active">
+  <div class="home-hero">
+    <div class="home-glow"></div>
+    <div class="home-dots"></div>
+    <div class="home-top">
+      <div class="live-pill"><div class="live-dot"></div>MONITOREO EN TIEMPO REAL</div>
+      <h1>Panel de <span class="accent">Signos Vitales</span></h1>
+      <p class="hero-sub">Vigilancia continua del estado de salud del paciente. Todos los indicadores actualizados en tiempo real.</p>
+    </div>
+
+    <div class="patient-bar">
+      <div class="pat-avatar" id="pat-avatar-home">RM</div>
+      <div class="pat-info">
+        <h2 id="pat-name-home">Cargando…</h2>
+        <p id="pat-conditions-home">—</p>
+      </div>
+      <div class="status-pill sp-green"><div class="sp-dot"></div>Estable</div>
+      <div class="pat-last"><strong>Última lectura</strong>hace 28 seg</div>
+    </div>
+
+    <div class="vitals-wrap">
+      <div class="vitals-grid">
+        <div class="vc">
+          <div class="vc-icon">❤️</div>
+          <div class="vc-label">Frec. Cardíaca</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val" id="hr-val">78</div>
+            <div class="vc-unit">bpm</div>
+          </div>
+          <div class="vc-badge cb-ok">Normal</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,18 10,14 20,20 30,10 40,16 50,12 60,18 70,8 80,14" fill="none" stroke="#0BA87A" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">🫁</div>
+          <div class="vc-label">Saturación O₂</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val" id="spo2-val">97</div>
+            <div class="vc-unit">%</div>
+          </div>
+          <div class="vc-badge cb-ok">Normal</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,16 20,12 40,18 60,10 80,14" fill="none" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">🌬️</div>
+          <div class="vc-label">Respiración</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val">16</div>
+            <div class="vc-unit">r/min</div>
+          </div>
+          <div class="vc-badge cb-ok">Normal</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,14 15,8 30,20 45,8 60,18 80,12" fill="none" stroke="#34D39A" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">💢</div>
+          <div class="vc-label">Presión Arterial</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val" style="font-size:1.45rem" id="bp-val">128/84</div>
+            <div class="vc-unit">mmHg</div>
+          </div>
+          <div class="vc-badge cb-warn">⚠ Elevada</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,10 15,18 30,8 45,20 60,10 80,16" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">🌡️</div>
+          <div class="vc-label">Temperatura</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val" style="font-size:1.55rem" id="temp-val">36.8</div>
+            <div class="vc-unit">°C</div>
+          </div>
+          <div class="vc-badge cb-ok">Normal</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,14 25,12 50,16 80,13" fill="none" stroke="#0BA87A" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">🍬</div>
+          <div class="vc-label">Glucosa</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val" id="glu-val">142</div>
+            <div class="vc-unit">mg/dL</div>
+          </div>
+          <div class="vc-badge cb-warn">Alta</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,12 20,16 40,10 60,18 80,12" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">⚡</div>
+          <div class="vc-label">ECG / Ritmo</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val" style="font-size:1.05rem;padding-top:6px">Sinusal</div>
+          </div>
+          <div class="vc-badge cb-ok">Regular</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,14 8,14 12,4 16,22 20,14 28,14 32,2 36,26 40,14 48,14 52,6 56,20 60,14 80,14" fill="none" stroke="#0BA87A" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="vc">
+          <div class="vc-icon">💧</div>
+          <div class="vc-label">Hidratación</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="vc-val">68</div>
+            <div class="vc-unit">%</div>
+          </div>
+          <div class="vc-badge cb-warn">Baja</div>
+          <div class="vc-spark"><svg viewBox="0 0 80 28" preserveAspectRatio="none"><polyline points="0,16 20,20 40,14 60,18 80,22" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-n">12</div><div class="stat-l">Días monitoreo</div></div>
+      <div class="stat"><div class="stat-n">98%</div><div class="stat-l">Lecturas exitosas</div></div>
+      <div class="stat"><div class="stat-n">2</div><div class="stat-l">Alertas hoy</div></div>
+      <div class="stat"><div class="stat-n" id="fam-count-stat">0</div><div class="stat-l">Familiares activos</div></div>
+    </div>
+
+    <div class="cg-strip">
+      <span class="cg-strip-label">Cuidadores</span>
+      <div class="cg-item">
+        <div class="cg-av cg-online" style="background:var(--teal-l);color:var(--teal-d)" id="cg-avatar-nav">ML</div>
+        <span id="cg-name-nav">Cuidador</span>
+      </div>
+      <div class="cg-strip-right">Última actualización: <strong>hace 28 seg</strong></div>
+    </div>
+
+  </div>
+</div><!-- /page-home -->
+
+
+<!-- ═══ PÁGINA PACIENTE ═══ -->
+<div id="page-paciente" class="page">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="section-tag">🧾 PERFIL MÉDICO</div>
+      <h2 class="page-title" id="pac-page-title">Datos del Paciente</h2>
+      <p class="page-sub">Información clínica completa registrada en el sistema.</p>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="grid2">
+
+      <!-- Columna izquierda -->
+      <div>
+        <!-- Identificación Paciente -->
+        <div class="card" style="margin-bottom:20px">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+            <div class="pat-avatar" id="pac-avatar" style="width:64px;height:64px;font-size:22px">RM</div>
+            <div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem" id="pac-fullname">—</div>
+              <div style="font-size:12px;color:var(--muted2);margin-top:3px" id="pac-doc-line">—</div>
+              <div style="margin-top:8px"><span class="info-tag-red" id="pac-blood-inline">—</span></div>
+            </div>
+            <div class="blood-badge" id="pac-blood-badge" style="margin-left:auto">O+</div>
+          </div>
+          <div class="info-grid" style="grid-template-columns:1fr 1fr">
+            <div class="info-item">
+              <div class="info-item-label">EPS</div>
+              <div class="info-item-val" id="pac-eps">—</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Teléfono Cuidador</div>
+              <div class="info-item-val" id="pac-tel-cuidador">—</div>
+            </div>
+            <div class="info-item" style="grid-column:1/-1">
+              <div class="info-item-label">Dirección</div>
+              <div class="info-item-val" id="pac-direccion">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Condiciones -->
+        <div class="card" style="margin-bottom:20px">
+          <div class="info-section-title">🔴 Enfermedades / Condiciones</div>
+          <div class="tag-list" id="pac-enfermedades"></div>
+        </div>
+
+        <!-- Alergias -->
+        <div class="card" style="margin-bottom:20px">
+          <div class="info-section-title">⚠️ Alergias</div>
+          <div class="tag-list" id="pac-alergias"></div>
+        </div>
+
+        <!-- Medicamentos -->
+        <div class="card">
+          <div class="info-section-title">💊 Medicamentos</div>
+          <div class="tag-list" id="pac-medicamentos"><span style="font-size:13px;color:var(--muted2)">No registrados</span></div>
+        </div>
+      </div>
+
+      <!-- Columna derecha -->
+      <div>
+        <!-- Cuidador -->
+        <div class="card" style="margin-bottom:20px">
+          <div class="info-section-title">👤 Datos del Cuidador Principal</div>
+          <div class="info-grid" style="grid-template-columns:1fr 1fr">
+            <div class="info-item" style="grid-column:1/-1">
+              <div class="info-item-label">Nombre</div>
+              <div class="info-item-val" id="cuid-nombre">—</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Documento</div>
+              <div class="info-item-val" id="cuid-doc">—</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Teléfono</div>
+              <div class="info-item-val" id="cuid-tel">—</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Correo</div>
+              <div class="info-item-val" id="cuid-correo" style="word-break:break-all">—</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Dirección</div>
+              <div class="info-item-val" id="cuid-dir">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Familiares -->
+        <div class="card">
+          <div class="info-section-title">👨‍👩‍👧 Familiares a cargo</div>
+          <div id="pac-familiares-list" style="display:flex;flex-direction:column;gap:10px">
+            <p style="font-size:13px;color:var(--muted2)">No registrados</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /page-paciente -->
+
+
+<!-- ═══ PÁGINA REPORTES ═══ -->
+<div id="page-reportes" class="page">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="section-tag">📋 REPORTES CLÍNICOS</div>
+      <h2 class="page-title">Historial de Salud</h2>
+      <p class="page-sub">Registro de eventos, alertas y evolución del estado del paciente.</p>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="grid2">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="report-card rc-amber">
+          <div class="rc-dot rc-dot-a"></div>
+          <div class="rc-body">
+            <h4>Presión arterial elevada</h4>
+            <p>Lectura de 135/88 mmHg detectada. Se recomienda reposo y verificar medicación antihipertensiva.</p>
+            <div class="rc-meta">Hoy · 09:42 am</div>
+          </div>
+          <div class="rc-badge rcb-a">Atención</div>
+        </div>
+        <div class="report-card rc-amber">
+          <div class="rc-dot rc-dot-a"></div>
+          <div class="rc-body">
+            <h4>Glucosa postprandial alta</h4>
+            <p>Nivel de 158 mg/dL registrado 2 horas después del almuerzo. Verificar dieta.</p>
+            <div class="rc-meta">Hoy · 02:15 pm</div>
+          </div>
+          <div class="rc-badge rcb-a">Atención</div>
+        </div>
+        <div class="report-card rc-green">
+          <div class="rc-dot rc-dot-g"></div>
+          <div class="rc-body">
+            <h4>Signos vitales estables</h4>
+            <p>Frecuencia cardíaca, saturación de oxígeno y temperatura dentro de parámetros normales.</p>
+            <div class="rc-meta">Ayer · 08:00 am</div>
+          </div>
+          <div class="rc-badge rcb-g">Normal</div>
+        </div>
+        <div class="report-card rc-red">
+          <div class="rc-dot rc-dot-r"></div>
+          <div class="rc-body">
+            <h4>Episodio de taquicardia</h4>
+            <p>FC alcanzó 118 bpm durante 4 minutos. Se normalizó sola. Notificado al Dr. Vásquez.</p>
+            <div class="rc-meta">Hace 3 días · 11:30 pm</div>
+          </div>
+          <div class="rc-badge rcb-r">Crítico</div>
+        </div>
+        <div class="report-card rc-green">
+          <div class="rc-dot rc-dot-g"></div>
+          <div class="rc-body">
+            <h4>Medicación tomada correctamente</h4>
+            <p>El paciente tomó todos los medicamentos registrados a tiempo durante los últimos 5 días.</p>
+            <div class="rc-meta">Hace 5 días</div>
+          </div>
+          <div class="rc-badge rcb-g">Normal</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:20px">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:16px;color:var(--ink)">📈 Bienestar Semanal</div>
+          <div class="week-chart">
+            <div class="wc-bar" style="height:70%;background:var(--teal-l)"></div>
+            <div class="wc-bar" style="height:85%;background:var(--teal-m)"></div>
+            <div class="wc-bar" style="height:60%;background:var(--amber-l)"></div>
+            <div class="wc-bar" style="height:90%;background:var(--teal-m)"></div>
+            <div class="wc-bar" style="height:75%;background:var(--teal-l)"></div>
+            <div class="wc-bar" style="height:45%;background:var(--amber-l)"></div>
+            <div class="wc-bar" style="height:80%;background:var(--teal-l)"></div>
+          </div>
+          <div class="wc-days"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        </div>
+        <div class="card">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:14px;color:var(--ink)">🎨 Guía de Colores</div>
+          <div class="color-guide">
+            <div class="cg-row"><div class="color-dot" style="background:#059669"></div><div><strong style="font-size:12px">Verde — Normal</strong><p style="font-size:11px;color:var(--muted);margin-top:2px">Signos dentro del rango esperado</p></div></div>
+            <div class="cg-row"><div class="color-dot" style="background:#D97706"></div><div><strong style="font-size:12px">Ámbar — Atención</strong><p style="font-size:11px;color:var(--muted);margin-top:2px">Requiere seguimiento o ajuste</p></div></div>
+            <div class="cg-row"><div class="color-dot" style="background:#DC2626"></div><div><strong style="font-size:12px">Rojo — Crítico</strong><p style="font-size:11px;color:var(--muted);margin-top:2px">Requiere intervención inmediata</p></div></div>
+          </div>
+        </div>
+
+
+<div class="card" id="vs-weekly-import" style="margin-top:20px">
+  <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:10px;color:var(--ink)">🩺 Registro semanal (diabetes / síntomas) — simulado</div>
+  <p style="font-size:12px;color:var(--muted);line-height:1.6">
+    Si el paciente tiene <b>diabetes</b> o presenta síntomas (mareo, sudoración, sed excesiva, visión borrosa),
+    agrega un registro semanal de mediciones para obtener un análisis y una gráfica.
+  </p>
+  <div class="file-drop">
+    <label class="field-label" style="margin:0">Archivo JSON (opcional)</label>
+    <input type="file" id="weekly-json-file" class="vs-file-hidden" accept="application/json" />
+<div class="inline-actions" style="margin-top:10px">
+  <label for="weekly-json-file" class="small-btn ghost vs-file-btn">📎 Seleccionar archivo</label>
+  <span id="weekly-file-name" class="vs-file-name">Sin archivo seleccionado</span>
+</div>
+    <div class="inline-actions">
+      <button type="button" class="small-btn primary" id="btn-load-week-demo">Usar demo (7 días)</button>
+      <button type="button" class="small-btn ghost" id="btn-analyze-week">Analizar</button>
+      <button type="button" class="small-btn ghost" id="btn-clear-week">Limpiar</button>
+      <button type="button" class="small-btn ghost" id="btn-toggle-week-chart">📈 Mostrar gráfica</button>
+    </div>
+    <div class="field-hint">Formato: { "week": [ {"date":"YYYY-MM-DD", "glucose":140, "hr":78, "spo2":97, "bp":"128/84" } ] }</div>
+  </div>
+
+  <div class="mini-kpi" id="week-kpis" style="display:none">
+    <div class="k"><b id="kpi-glu">—</b><span>Glucosa promedio</span></div>
+    <div class="k"><b id="kpi-bp">—</b><span>Presión (prom.)</span></div>
+    <div class="k"><b id="kpi-risk">—</b><span>Riesgo semanal</span></div>
+  </div>
+
+  <div id="week-chart-wrap" style="display:none;margin-top:12px">
+    <canvas id="week-chart" class="week-canvas" height="120"></canvas>
+    <div class="field-hint" style="margin-top:6px">La gráfica muestra la tendencia de glucosa de los últimos 7 registros.</div>
+  </div>
+
+  <div style="margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px">
+    <div style="font-size:11px;font-weight:800;color:var(--muted2);letter-spacing:.4px;text-transform:uppercase">Resumen</div>
+    <div id="week-summary" style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px">Aún no hay datos cargados.</div>
+  </div>
+</div>
+
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PÁGINA IA MÉDICA ═══ -->
+<div id="page-ia" class="page">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="section-tag">🤖 ASISTENTE IA</div>
+      <h2 class="page-title">IA Médica</h2>
+      <p class="page-sub">Consulta síntomas, medicación o cualquier duda médica. El asistente conoce el historial del paciente.</p>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="grid2">
+      <div>
+        <div class="ai-window">
+          <div class="ai-header">
+            <div class="ai-av">🤖</div>
+            <div>
+              <div class="ai-hname">VitalSync AI</div>
+              <div class="ai-hsub">Asistente médico de apoyo</div>
+            </div>
+            <div class="ai-online"><div style="width:7px;height:7px;border-radius:50%;background:var(--teal-m)"></div>En línea</div>
+          </div>
+          <div class="ai-messages" id="chat-messages">
+            <div class="ai-msg ai-from" id="ai-welcome-msg">Hola, soy el asistente de VitalSync. Puedo ayudarte con información sobre el paciente, síntomas, medicación o alertas. ¿En qué puedo ayudarte?</div>
+          </div>
+          <div class="ai-chips">
+            <button class="ai-chip" onclick="sendChip('¿Cómo están los signos vitales ahora?')">📊 Signos vitales</button>
+            <button class="ai-chip" onclick="sendChip('¿Hay alguna alerta urgente?')">🚨 Alertas</button>
+            <button class="ai-chip" onclick="sendChip('¿Cuándo es la próxima medicación?')">💊 Medicación</button>
+            <button class="ai-chip" onclick="sendChip('El paciente tiene dolor de cabeza')">😣 Síntoma</button>
+          </div>
+          <div class="ai-input-row">
+            <input class="ai-input" type="text" id="ai-field" placeholder="Escribe tu consulta…" onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="ai-send" onclick="sendChat()">
+              <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:14px">⚠️ Advertencias activas</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="background:var(--amber-l);border:1px solid #FCD34D;border-radius:12px;padding:12px 14px">
+              <div style="font-size:12px;font-weight:600;color:#78350F">Presión arterial elevada</div>
+              <div style="font-size:11px;color:#92400E;margin-top:3px">128/84 mmHg · Requiere atención</div>
+            </div>
+            <div style="background:var(--amber-l);border:1px solid #FCD34D;border-radius:12px;padding:12px 14px">
+              <div style="font-size:12px;font-weight:600;color:#78350F">Glucosa elevada</div>
+              <div style="font-size:11px;color:#92400E;margin-top:3px">142 mg/dL · Revisar dieta</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px">ℹ️ Aviso importante</div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.65">Este asistente es de apoyo informativo. No reemplaza el criterio médico profesional. Siempre consulta con el médico tratante ante cualquier situación clínica relevante.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ PÁGINA RECORDATORIOS ═══ -->
+<div id="page-recordatorios" class="page">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="section-tag">⏰ RECORDATORIOS</div>
+      <h2 class="page-title">Medicación y Citas</h2>
+      <p class="page-sub">Administra la medicación del paciente y organiza consultas o controles en un calendario editable.</p>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="grid2" style="align-items:start">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--ink)">💊 Medicación del paciente</div>
+          <div class="mini-badge" id="recordatorios-role-badge">Edición disponible</div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="mini-form-title">Agregar o modificar medicación</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label">Medicamento</label>
+              <input type="text" class="field-input" id="med-name-input" placeholder="Ej: Metformina 500 mg">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Dosis</label>
+              <input type="text" class="field-input" id="med-dose-input" placeholder="Ej: 1 tableta">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label">Hora</label>
+              <input type="time" class="field-input" id="med-time-input">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Notas</label>
+              <input type="text" class="field-input" id="med-notes-input" placeholder="Ej: después del desayuno">
+            </div>
+          </div>
+          <div class="mini-actions">
+            <button class="mini-btn mini-btn-primary" onclick="saveMedication()">Guardar medicación</button>
+            <button class="mini-btn mini-btn-outline" onclick="resetMedicationForm()">Limpiar</button>
+          </div>
+        </div>
+
+        <div id="med-list" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="card" id="vs-glucose-block" style="margin-top:16px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--ink)">🍬 Registro manual de glucosa</div>
+    <span class="mini-badge">Local</span>
+  </div>
+  <div class="glucose-grid">
+    <div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Valor (mg/dL)</label>
+          <input type="number" class="field-input" id="glu-manual-input" placeholder="Ej: 135" min="40" max="500" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Momento</label>
+          <select class="field-select" id="glu-moment">
+            <option value="ayunas">Ayunas</option>
+            <option value="antes">Antes de comer</option>
+            <option value="despues">2h después de comer</option>
+            <option value="noche">Noche</option>
+          </select>
+        </div>
+      </div>
+      <div class="inline-actions">
+        <button type="button" class="small-btn primary" id="btn-save-glucose">Guardar lectura</button>
+        <button type="button" class="small-btn ghost" id="btn-load-glu-demo">Cargar demo</button>
+        <button type="button" class="small-btn danger" id="btn-clear-glucose">Borrar historial</button>
+      </div>
+      <div class="field-hint">Esto alimenta el historial y las respuestas del asistente.</div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
+      <div style="font-size:11px;font-weight:800;color:var(--muted2);letter-spacing:.4px;text-transform:uppercase">Análisis rápido</div>
+      <div id="glu-quick" style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px">Sin datos aún. Registra lecturas para ver tendencias.</div>
+      <div class="mini-kpi" style="margin-top:10px">
+        <div class="k"><b id="glu-last">—</b><span>Última</span></div>
+        <div class="k"><b id="glu-avg">—</b><span>Promedio (7)</span></div>
+        <div class="k"><b id="glu-flag">—</b><span>Estado</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hist-list" id="glu-history"></div>
+</div>
+
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--ink)">📅 Calendario de citas</div>
+          <div class="mini-badge" id="selected-date-badge">Fecha seleccionada</div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="calendar-toolbar">
+            <button class="calendar-nav-btn" onclick="changeCalendarMonth(-1)">←</button>
+            <div class="calendar-month" id="calendar-month-label">Mes</div>
+            <button class="calendar-nav-btn" onclick="changeCalendarMonth(1)">→</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="mini-form-title">Agregar o modificar cita</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label">Título</label>
+              <input type="text" class="field-input" id="appt-title-input" placeholder="Ej: Consulta cardiología">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Lugar o profesional</label>
+              <input type="text" class="field-input" id="appt-place-input" placeholder="Ej: Dr. Carlos Vásquez · EPS Sura">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label">Fecha</label>
+              <input type="date" class="field-input" id="appt-date-input">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Hora</label>
+              <input type="time" class="field-input" id="appt-time-input">
+            </div>
+          </div>
+          <div class="mini-actions">
+            <button class="mini-btn mini-btn-primary" onclick="saveAppointment()">Guardar cita</button>
+            <button class="mini-btn mini-btn-outline" onclick="resetAppointmentForm()">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="mini-form-title">Próximas citas</div>
+          <div id="appt-list" style="display:flex;flex-direction:column;gap:10px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ PÁGINA EMERGENCIA ═══ -->
+<div id="page-emergencia" class="page">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="section-tag">🚨 EMERGENCIA</div>
+      <h2 class="page-title">Protocolo de Emergencia</h2>
+      <p class="page-sub">Contactos de emergencia y activación del protocolo SOS.</p>
+    </div>
+  </div>
+  <div class="page-body">
+    
+<div class="card" id="vs-gps-panel" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-bottom:14px">
+  <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:10px;color:rgba(255,255,255,.9)">📍 Ubicación en tiempo real</div>
+  <p style="font-size:12px;color:rgba(255,255,255,.55);line-height:1.65">Activa la ubicación para ver el mapa dentro de VitalSync (demo). La ubicación se actualiza en vivo.</p>
+  <div class="inline-actions">
+    <button type="button" class="small-btn primary" id="btn-gps-start">Activar ubicación</button>
+    <button type="button" class="small-btn ghost" id="btn-gps-stop" disabled>Detener</button>
+    <a id="gps-open-maps" class="small-btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="#" target="_blank" rel="noopener">Abrir en Maps</a>
+  </div>
+  <div style="margin-top:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden">
+    <iframe id="gps-map-frame" title="Mapa" src="about:blank" style="width:100%;height:260px;border:0;display:block;background:rgba(255,255,255,.02)"></iframe>
+  </div>
+  <div id="gps-status" style="margin-top:8px;font-size:11px;color:rgba(255,255,255,.45)">Mapa apagado. Activa la ubicación para visualizar.</div>
+</div>
+
+<div class="grid2">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:14px;color:rgba(255,255,255,.8)">📞 Contactos de Emergencia</div>
+
+        <!-- Cuidador principal -->
+        <div class="contact-row">
+          <div class="con-av" id="emg-cuid-av" style="background:var(--teal-l);color:var(--teal-d)">ML</div>
+          <div>
+            <h4 id="emg-cuid-name">Cuidador Principal</h4>
+            <p id="emg-cuid-info">Cuidador · Cargando…</p>
+          </div>
+          <button class="call-btn">📞 Llamar</button>
+        </div>
+
+        <!-- Familiares dinámicos -->
+        <div id="emg-familiares"></div>
+
+        <div style="margin-top:16px;padding:14px 18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px">
+          <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">📍 Dirección del Paciente</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.75)" id="emg-pac-direccion">—</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sos-panel">
+          <h3>🚨 Protocolo de Emergencia</h3>
+          <p>Al activar la emergencia, el sistema automáticamente:<br><br>
+          <strong style="color:rgba(255,255,255,.7)">①</strong> Intenta contactar a los cuidadores registrados<br>
+          <strong style="color:rgba(255,255,255,.7)">②</strong> Si no responden, llama al hospital más cercano<br>
+          <strong style="color:rgba(255,255,255,.7)">③</strong> Comparte la ubicación GPS en tiempo real<br>
+          <strong style="color:rgba(255,255,255,.7)">④</strong> Envía resumen de vitales actuales al médico<br>
+          <strong style="color:rgba(255,255,255,.7)">⑤</strong> Notifica a todos los cuidadores conectados</p>
+          <button class="sos-btn" onclick="activateSOS()">🚨 ACTIVAR EMERGENCIA AHORA</button>
+          <div id="sos-confirm" class="sos-confirm">
+            <h4>🚨 Activando protocolo de emergencia…</h4>
+            <p id="sos-confirm-msg">Contactando cuidadores · Compartiendo ubicación GPS · ETA estimado: 8 minutos</p>
+          </div>
+          <div class="emerg-auto">
+            <h4>⚡ ACTIVACIÓN AUTOMÁTICA</h4>
+            <p>El sistema también se activa solo si detecta:<br>
+            · Frecuencia cardíaca &gt; 130 bpm o &lt; 45 bpm<br>
+            · Saturación O₂ &lt; 88%<br>
+            · Caída brusca de presión arterial<br>
+            · Sin respuesta del paciente por más de 2 minutos</p>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+          <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--teal-m)">8 min</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:4px">ETA ambulancia</div>
+          </div>
+          <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--teal-m)">24/7</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:4px">Monitoreo activo</div>
+          </div>
+          <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--teal-m)" id="emg-contacts-count">0</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:4px">Contactos registrados</div>
+          </div>
+          <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--teal-m)">3</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:4px">Hospitales cercanos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /app-screen -->
+
+
+<!-- ═══════════════ SCRIPT ═══════════════ -->
+
+<script>
+// ─────────────────────────────────
+// ESTADO Y BASE DE DATOS
+// ─────────────────────────────────
+const DB_KEY = 'vs_db_v4';
+const SESSION_KEY = 'vs_session_v4';
+let currentSession = null;
+let currentPatient = null;
+let linkedCaregivers = [];
+let calendarState = new Date();
+let selectedCalendarDate = formatDateLocal(new Date());
+let editingMedicationId = null;
+let editingAppointmentId = null;
+
+const registerTags = {
+  patientConditions: [],
+  patientAllergies: [],
+  patientMeds: []
+};
+
+function defaultDb() {
+  return { patients: [], caregivers: [] };
+}
+function loadDb() {
+  migrateLegacyData();
+  try {
+    return JSON.parse(localStorage.getItem(DB_KEY)) || defaultDb();
+  } catch (e) {
+    return defaultDb();
+  }
+}
+function saveDb(db) {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+function setSession(session) {
+  currentSession = session;
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+}
+function clearSession() {
+  currentSession = null;
+  localStorage.removeItem(SESSION_KEY);
+}
+function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY));
+  } catch (e) {
+    return null;
+  }
+}
+function uid(prefix='id') {
+  return prefix + '_' + Math.random().toString(36).slice(2, 10);
+}
+function migrateLegacyData() {
+  if (localStorage.getItem(DB_KEY)) return;
+  const legacy = localStorage.getItem('vs_user');
+  if (!legacy) return;
+  try {
+    const old = JSON.parse(legacy);
+    if (!old || !old.cuidador || !old.paciente) return;
+    const patientId = uid('pat');
+    const db = defaultDb();
+    db.patients.push({
+      id: patientId,
+      role: 'patient',
+      fullName: old.paciente.nombre || '',
+      fullNameNorm: normalizeText(old.paciente.nombre || ''),
+      idNumber: onlyDigits(old.paciente.numdoc || ''),
+      phone: onlyDigits(old.paciente.telcuidador || old.cuidador.telefono || ''),
+      email: (old.cuidador.correo || '').toLowerCase(),
+      password: old.pass || '',
+      bloodType: old.paciente.sangre || '',
+      eps: old.paciente.eps || '',
+      address: old.paciente.direccion || '',
+      conditions: old.paciente.enfermedades || [],
+      allergies: old.paciente.alergias || [],
+      medsBase: old.paciente.medicamentos || [],
+      medSchedule: (old.paciente.medicamentos || []).map((m, i) => ({
+        id: uid('med'),
+        name: m,
+        dose: 'Según prescripción',
+        time: '',
+        notes: '',
+        taken: false,
+        sortOrder: i
+      })),
+      appointments: [],
+      createdAt: new Date().toISOString()
+    });
+    db.caregivers.push({
+      id: uid('car'),
+      role: 'caregiver',
+      patientId,
+      fullName: old.cuidador.nombre || '',
+      fullNameNorm: normalizeText(old.cuidador.nombre || ''),
+      idNumber: onlyDigits(old.cuidador.numdoc || ''),
+      phone: onlyDigits(old.cuidador.telefono || ''),
+      email: (old.cuidador.correo || '').toLowerCase(),
+      password: old.pass || '',
+      relation: 'Cuidador principal',
+      linkedPatientName: old.paciente.nombre || '',
+      linkedPatientCedula: onlyDigits(old.paciente.numdoc || ''),
+      createdAt: new Date().toISOString()
+    });
+    saveDb(db);
+  } catch (e) {}
+}
+
+// ─────────────────────────────────
+// UTILIDADES Y VALIDACIONES
+// ─────────────────────────────────
+function normalizeText(value='') {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function onlyDigits(value='') {
+  return String(value).replace(/\D/g, '');
+}
+function sanitizePhone(value='') {
+  return String(value).replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+}
+function formatPhone(value='') {
+  const raw = String(value).trim();
+  if(raw.startsWith('+')) return raw;
+  const digits = onlyDigits(raw);
+  return digits ? digits : (raw || 'Sin teléfono');
+}
+function isValidCedula(value) {
+  return /^\d{6,12}$/.test(onlyDigits(value));
+}
+function isValidPhone(value) {
+  return /^\d{7,10}$/.test(onlyDigits(value));
+}
+function isValidEmail(value='') {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+function isValidFullName(value='') {
+  const clean = value.trim().replace(/\s+/g, ' ');
+  if (clean.split(' ').length < 2) return false;
+  return /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s'.-]+$/.test(clean);
+}
+function isValidPassword(value='') {
+  return value.length >= 6;
+}
+function formatDateLocal(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+function formatHumanDate(dateStr) {
+  if (!dateStr) return 'Sin fecha';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function formatHumanTime(timeStr) {
+  if (!timeStr) return 'Sin hora';
+  return timeStr;
+}
+function avatarFromName(name='?') {
+  return name.split(' ').filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('') || '?';
+}
+function showError(el, msg) {
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideMessage(el) {
+  if (!el) return;
+  el.textContent = '';
+  el.style.display = 'none';
+}
+function setInputValue(id, value='') {
+  const el = document.getElementById(id);
+  if (el) el.value = value;
+}
+
+// ─────────────────────────────────
+// TAGS DE REGISTRO PACIENTE
+// ─────────────────────────────────
+function setupSimpleTagInput(inputId, wrapId, stateKey) {
+  const input = document.getElementById(inputId);
+  const wrap = document.getElementById(wrapId);
+  if (!input || !wrap) return;
+  input.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ',') && input.value.trim()) {
+      e.preventDefault();
+      addRegisterTag(stateKey, input.value.trim().replace(/,$/, ''), wrap, input);
+    }
+  });
+}
+function addRegisterTag(stateKey, rawValue, wrap, input) {
+  const value = rawValue.replace(/\s+/g, ' ').trim();
+  if (!value) return;
+  const normalized = normalizeText(value);
+  const exists = registerTags[stateKey].some(item => normalizeText(item) === normalized);
+  if (exists) {
+    input.value = '';
+    return;
+  }
+  registerTags[stateKey].push(value);
+  const tag = document.createElement('div');
+  tag.className = 'tag';
+  tag.innerHTML = `${escapeHtml(value)}<span class="tag-remove">×</span>`;
+  tag.querySelector('.tag-remove').addEventListener('click', () => {
+    registerTags[stateKey] = registerTags[stateKey].filter(item => normalizeText(item) !== normalized);
+    tag.remove();
+  });
+  wrap.insertBefore(tag, input);
+  input.value = '';
+}
+function resetRegisterTagUI(wrapId, inputId, stateKey) {
+  registerTags[stateKey] = [];
+  const wrap = document.getElementById(wrapId);
+  const input = document.getElementById(inputId);
+  if (!wrap || !input) return;
+  wrap.querySelectorAll('.tag').forEach(tag => tag.remove());
+  input.value = '';
+}
+
+// ─────────────────────────────────
+// AUTH UI
+// ─────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+  const login = document.getElementById('form-login');
+  const role = document.getElementById('form-register-role');
+  const patient = document.getElementById('form-register-patient');
+  const caregiver = document.getElementById('form-register-caregiver');
+
+  login.style.display = tab === 'login' ? 'block' : 'none';
+  role.style.display = tab === 'register' ? 'block' : 'none';
+  patient.style.display = 'none';
+  caregiver.style.display = 'none';
+
+  ['login-error','login-success','patient-register-error','caregiver-register-error','register-role-error'].forEach(id => hideMessage(document.getElementById(id)));
+}
+function openRegisterForm(type) {
+  document.getElementById('form-register-role').style.display = 'none';
+  document.getElementById('form-register-patient').style.display = type === 'patient' ? 'block' : 'none';
+  document.getElementById('form-register-caregiver').style.display = type === 'caregiver' ? 'block' : 'none';
+}
+function backToRegisterRole() {
+  document.getElementById('form-register-role').style.display = 'block';
+  document.getElementById('form-register-patient').style.display = 'none';
+  document.getElementById('form-register-caregiver').style.display = 'none';
+}
+function togglePass(id, el) {
+  const input = document.getElementById(id);
+  if (!input) return;
+  input.type = input.type === 'password' ? 'text' : 'password';
+  if (el) el.textContent = input.type === 'password' ? '👁' : '🙈';
+}
+
+// ─────────────────────────────────
+// REGISTRO PACIENTE Y CUIDADOR
+// ─────────────────────────────────
+function registerPatient() {
+  const errEl = document.getElementById('patient-register-error');
+  hideMessage(errEl);
+
+  const fullName = document.getElementById('rp-fullname').value.trim().replace(/\s+/g, ' ');
+  const docType = document.getElementById('rp-doctype') ? document.getElementById('rp-doctype').value : 'CC';
+  const idNumber = onlyDigits(document.getElementById('rp-id').value);
+  const phoneCode = document.getElementById('rp-phone-code') ? document.getElementById('rp-phone-code').value : '';
+  const phoneLocal = onlyDigits(document.getElementById('rp-phone').value);
+  const phone = phoneCode ? (phoneCode + phoneLocal) : phoneLocal;
+  const email = document.getElementById('rp-email').value.trim().toLowerCase();
+  const bloodType = document.getElementById('rp-blood').value;
+  const eps = document.getElementById('rp-eps').value.trim();
+  const address = document.getElementById('rp-address').value.trim();
+  const password = document.getElementById('rp-pass').value;
+  const password2 = document.getElementById('rp-pass2').value;
+
+  // Highlight empties
+  ['rp-fullname','rp-doctype','rp-id','rp-phone-code','rp-phone','rp-email','rp-blood','rp-eps','rp-address','rp-pass','rp-pass2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value.trim()) el.classList.add('invalid');
+    else if (el) el.classList.remove('invalid');
+  });
+  if (!fullName || !docType || !idNumber || !phoneCode || !phoneLocal || !email || !bloodType || !eps || !address || !password || !password2) {
+    return showError(errEl, 'Completa todos los campos obligatorios del paciente.');
+  }
+  if (!isValidFullName(fullName)) return showError(errEl, 'Ingresa un nombre completo válido para el paciente.');
+  if (!isValidCedula(idNumber)) return showError(errEl, 'La cédula del paciente debe contener solo números y entre 6 y 12 dígitos.');
+  if (!isValidPhone(phoneLocal)) return showError(errEl, 'El teléfono del paciente debe contener solo números y entre 7 y 15 dígitos.');
+  if (!isValidEmail(email)) return showError(errEl, 'Ingresa un correo válido para el paciente.');
+  if (!isValidPassword(password)) return showError(errEl, 'La contraseña debe tener al menos 6 caracteres.');
+  if (password !== password2) return showError(errEl, 'Las contraseñas del paciente no coinciden.');
+  if (registerTags.patientConditions.length === 0) return showError(errEl, 'Agrega al menos una condición médica o escribe "Ninguna".');
+  if (registerTags.patientAllergies.length === 0) return showError(errEl, 'Agrega al menos una alergia o escribe "Ninguna".');
+
+  const db = loadDb();
+  const emailUsed = db.patients.some(p => p.email === email) || db.caregivers.some(c => c.email === email);
+  if (emailUsed) return showError(errEl, 'Ese correo ya está registrado.');
+  const cedulaUsed = db.patients.some(p => p.idNumber === idNumber);
+  if (cedulaUsed) return showError(errEl, 'Ya existe un paciente registrado con esa cédula.');
+
+  const patientId = uid('pat');
+  const patient = {
+    id: patientId,
+    role: 'patient',
+    fullName,
+    fullNameNorm: normalizeText(fullName),
+    idNumber,
+    phone,
+    email,
+    password,
+    bloodType,
+    eps,
+    address,
+    conditions: [...registerTags.patientConditions],
+    allergies: [...registerTags.patientAllergies],
+    medsBase: [...registerTags.patientMeds],
+    medSchedule: registerTags.patientMeds.map((name, idx) => ({
+      id: uid('med'),
+      name,
+      dose: '',
+      time: '',
+      notes: '',
+      taken: false,
+      sortOrder: idx
+    })),
+    appointments: [],
+    createdAt: new Date().toISOString()
+  };
+  db.patients.push(patient);
+  saveDb(db);
+  setSession({ role: 'patient', id: patientId });
+  launchApp();
+}
+
+function registerCaregiver() {
+  const errEl = document.getElementById('caregiver-register-error');
+  hideMessage(errEl);
+
+  const fullName = document.getElementById('rc-fullname').value.trim().replace(/\s+/g, ' ');
+  const docType = document.getElementById('rc-doctype') ? document.getElementById('rc-doctype').value : 'CC';
+  const idNumber = onlyDigits(document.getElementById('rc-id').value);
+  const phoneCode = document.getElementById('rc-phone-code') ? document.getElementById('rc-phone-code').value : '';
+  const phoneLocal = onlyDigits(document.getElementById('rc-phone').value);
+  const phone = phoneCode ? (phoneCode + phoneLocal) : phoneLocal;
+  const email = document.getElementById('rc-email').value.trim().toLowerCase();
+  const relation = document.getElementById('rc-relation').value.trim() || 'Cuidador';
+  const password = document.getElementById('rc-pass').value;
+  const password2 = document.getElementById('rc-pass2').value;
+  const patientDocType = document.getElementById('rc-patient-doctype') ? document.getElementById('rc-patient-doctype').value : 'CC';
+  const patientCedula = onlyDigits(document.getElementById('rc-patient-id').value);
+  const patientName = document.getElementById('rc-patient-name').value.trim().replace(/\s+/g, ' ');
+
+  ['rc-fullname','rc-doctype','rc-id','rc-phone-code','rc-phone','rc-email','rc-pass','rc-pass2','rc-patient-doctype','rc-patient-id','rc-patient-name'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value.trim()) el.classList.add('invalid');
+    else if (el) el.classList.remove('invalid');
+  });
+  if (!fullName || !docType || !idNumber || !phoneCode || !phoneLocal || !email || !password || !password2 || !patientDocType || !patientCedula || !patientName) {
+    return showError(errEl, 'Completa todos los campos obligatorios del cuidador.');
+  }
+  if (!isValidFullName(fullName)) return showError(errEl, 'Ingresa un nombre completo válido para el cuidador.');
+  if (!isValidFullName(patientName)) return showError(errEl, 'Ingresa el nombre completo del paciente correctamente.');
+  if (!isValidCedula(idNumber)) return showError(errEl, 'La cédula del cuidador debe contener solo números y entre 6 y 12 dígitos.');
+  if (!isValidCedula(patientCedula)) return showError(errEl, 'La cédula del paciente debe contener solo números y entre 6 y 12 dígitos.');
+  if (!isValidPhone(phoneLocal)) return showError(errEl, 'El teléfono del cuidador debe contener solo números y entre 7 y 15 dígitos.');
+  if (!isValidEmail(email)) return showError(errEl, 'Ingresa un correo válido para el cuidador.');
+  if (!isValidPassword(password)) return showError(errEl, 'La contraseña debe tener al menos 6 caracteres.');
+  if (password !== password2) return showError(errEl, 'Las contraseñas del cuidador no coinciden.');
+
+  const db = loadDb();
+  const emailUsed = db.patients.some(p => p.email === email) || db.caregivers.some(c => c.email === email);
+  if (emailUsed) return showError(errEl, 'Ese correo ya está registrado.');
+
+  const patient = db.patients.find(p => p.idNumber === patientCedula && p.fullNameNorm === normalizeText(patientName));
+  if (!patient) {
+    return showError(errEl, 'No se encontró un paciente con esa cédula y nombre completo. Verifica los datos.');
+  }
+  const duplicateLink = db.caregivers.some(c => c.email === email || (c.idNumber === idNumber && c.patientId === patient.id));
+  if (duplicateLink) {
+    return showError(errEl, 'Ese cuidador ya está vinculado a este paciente o el correo ya existe.');
+  }
+
+  const caregiverId = uid('car');
+  db.caregivers.push({
+    id: caregiverId,
+    role: 'caregiver',
+    patientId: patient.id,
+    fullName,
+    fullNameNorm: normalizeText(fullName),
+    idNumber,
+    phone,
+    email,
+    password,
+    relation,
+    linkedPatientName: patient.fullName,
+    linkedPatientCedula: patient.idNumber,
+ linkedPatientDocType: patientDocType,
+    createdAt: new Date().toISOString()
+  });
+  saveDb(db);
+  setSession({ role: 'caregiver', id: caregiverId });
+  launchApp();
+}
+
+// ─────────────────────────────────
+// LOGIN / LOGOUT
+// ─────────────────────────────────
+function doLogin() {
+  const errEl = document.getElementById('login-error');
+  const okEl = document.getElementById('login-success');
+  hideMessage(errEl);
+  hideMessage(okEl);
+
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const password = document.getElementById('login-pass').value;
+  ['login-email','login-pass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value.trim()) el.classList.add('invalid');
+    else if (el) el.classList.remove('invalid');
+  });
+  if (!email || !password) return showError(errEl, 'Completa correo y contraseña.');
+  if (!isValidEmail(email)) return showError(errEl, 'Ingresa un correo válido.');
+
+  const db = loadDb();
+  const patient = db.patients.find(p => p.email === email && p.password === password);
+  if (patient) {
+    setSession({ role: 'patient', id: patient.id });
+    launchApp();
+    return;
+  }
+  const caregiver = db.caregivers.find(c => c.email === email && c.password === password);
+  if (caregiver) {
+    setSession({ role: 'caregiver', id: caregiver.id });
+    launchApp();
+    return;
+  }
+  showError(errEl, 'Correo o contraseña incorrectos.');
+}
+
+function doLogout() {
+  if (!confirm('¿Cerrar sesión?')) return;
+  clearSession();
+  currentPatient = null;
+  linkedCaregivers = [];
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('landing-screen').style.display = 'flex';
+}
+
+// ─────────────────────────────────
+// CARGA DE SESIÓN Y DATOS EN PANTALLA
+// ─────────────────────────────────
+function getCurrentContext() {
+  const db = loadDb();
+  const session = currentSession || loadSession();
+  if (!session) return null;
+
+  if (session.role === 'patient') {
+    const patient = db.patients.find(p => p.id === session.id);
+    if (!patient) return null;
+    const caregivers = db.caregivers.filter(c => c.patientId === patient.id);
+    return { session, patient, caregivers, db, actorName: patient.fullName, actorRole: 'Paciente' };
+  }
+
+  if (session.role === 'caregiver') {
+    const caregiver = db.caregivers.find(c => c.id === session.id);
+    if (!caregiver) return null;
+    const patient = db.patients.find(p => p.id === caregiver.patientId);
+    if (!patient) return null;
+    const caregivers = db.caregivers.filter(c => c.patientId === patient.id);
+    return { session, patient, caregivers, caregiver, db, actorName: caregiver.fullName, actorRole: 'Cuidador' };
+  }
+  return null;
+}
+
+function launchApp() {
+  const context = getCurrentContext();
+  if (!context) {
+    clearSession();
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    switchTab('login');
+    return;
+  }
+
+  currentSession = context.session;
+  currentPatient = context.patient;
+  linkedCaregivers = context.caregivers;
+
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+
+  populateGlobalUI(context);
+  renderMedicationList();
+  renderCalendar();
+  renderAppointmentsList();
+  showPage('home');
+}
+
+function populateGlobalUI(context) {
+  const patient = context.patient;
+  const caregivers = context.caregivers;
+  const actorRole = context.actorRole;
+  const actorName = context.actorName;
+
+  // nav user
+  document.getElementById('nav-avatar-text').textContent = avatarFromName(actorName);
+  document.getElementById('nav-username-label').textContent = `${actorName.split(' ')[0]} · ${actorRole}`;
+
+  // home
+  document.getElementById('pat-avatar-home').textContent = avatarFromName(patient.fullName);
+  document.getElementById('pat-name-home').textContent = patient.fullName;
+  document.getElementById('pat-conditions-home').textContent = `${patient.conditions.join(' · ')} · ID #${patient.idNumber}`;
+  document.getElementById('fam-count-stat').textContent = caregivers.length;
+  document.getElementById('cg-avatar-nav').textContent = caregivers[0] ? avatarFromName(caregivers[0].fullName) : '—';
+  document.getElementById('cg-name-nav').textContent = caregivers[0] ? caregivers[0].fullName : 'Sin cuidador vinculado';
+
+  // patient page
+  document.getElementById('pac-page-title').textContent = patient.fullName;
+  document.getElementById('pac-avatar').textContent = avatarFromName(patient.fullName);
+  document.getElementById('pac-fullname').textContent = patient.fullName;
+  document.getElementById('pac-doc-line').textContent = `${(patient.docType || 'CC')} ${patient.idNumber} · Tel. ${formatPhone(patient.phone)}`;
+  document.getElementById('pac-blood-inline').textContent = `Tipo de sangre: ${patient.bloodType}`;
+  document.getElementById('pac-blood-badge').textContent = patient.bloodType || '—';
+  document.getElementById('pac-eps').textContent = patient.eps;
+  document.getElementById('pac-tel-cuidador').textContent = caregivers[0] ? formatPhone(caregivers[0].phone) : 'Sin cuidador';
+  document.getElementById('pac-direccion').textContent = patient.address;
+
+  fillTags('pac-enfermedades', patient.conditions, 'info-tag-amber');
+  fillTags('pac-alergias', patient.allergies, 'info-tag-red');
+  fillTags('pac-medicamentos', patient.medsBase || [], 'info-tag-teal', 'No registrados');
+
+  if (caregivers[0]) {
+    document.getElementById('cuid-nombre').textContent = caregivers[0].fullName;
+    document.getElementById('cuid-doc').textContent = `${(caregivers[0].docType || 'CC')} ${caregivers[0].idNumber}`;
+    document.getElementById('cuid-tel').textContent = formatPhone(caregivers[0].phone);
+    document.getElementById('cuid-correo').textContent = caregivers[0].email;
+    document.getElementById('cuid-dir').textContent = caregivers[0].relation || 'Cuidador';
+  } else {
+    document.getElementById('cuid-nombre').textContent = 'Sin cuidador vinculado';
+    document.getElementById('cuid-doc').textContent = '—';
+    document.getElementById('cuid-tel').textContent = '—';
+    document.getElementById('cuid-correo').textContent = '—';
+    document.getElementById('cuid-dir').textContent = '—';
+  }
+
+  const caregiverList = document.getElementById('pac-familiares-list');
+  caregiverList.innerHTML = '';
+  if (caregivers.length === 0) {
+    caregiverList.innerHTML = '<p style="font-size:13px;color:var(--muted2)">Todavía no hay cuidadores vinculados a este paciente.</p>';
+  } else {
+    caregivers.forEach((c, idx) => {
+      const colors = ['var(--blue-l)','var(--teal-l)','var(--amber-l)'];
+      const textColors = ['var(--blue)','var(--teal-d)','#78350F'];
+      const div = document.createElement('div');
+      div.className = 'familiar-card';
+      div.innerHTML = `
+        <div class="fam-av" style="background:${colors[idx % colors.length]};color:${textColors[idx % textColors.length]}">${escapeHtml(avatarFromName(c.fullName))}</div>
+        <div>
+          <div class="fam-name">${escapeHtml(c.fullName)}</div>
+          <div class="fam-phone">${escapeHtml(c.relation || 'Cuidador')} · ${escapeHtml(formatPhone(c.phone))}</div>
+        </div>
+      `;
+      caregiverList.appendChild(div);
+    });
+  }
+
+  // IA
+  const conditionText = patient.conditions.length ? patient.conditions.join(', ') : 'sin condiciones registradas';
+  document.getElementById('ai-welcome-msg').textContent =
+    `Hola, soy el asistente de VitalSync. Estoy monitoreando a ${patient.fullName}. Sus condiciones registradas son: ${conditionText}. ¿En qué puedo ayudarte?`;
+
+  // recordatorios
+  document.getElementById('recordatorios-role-badge').textContent = `${actorRole} conectado`;
+  document.getElementById('selected-date-badge').textContent = `Fecha seleccionada: ${formatHumanDate(selectedCalendarDate)}`;
+
+  // emergencia
+  document.getElementById('emg-cuid-av').textContent = caregivers[0] ? avatarFromName(caregivers[0].fullName) : '—';
+  document.getElementById('emg-cuid-name').textContent = caregivers[0] ? caregivers[0].fullName : 'Sin cuidador principal';
+  document.getElementById('emg-cuid-info').textContent = caregivers[0]
+    ? `${caregivers[0].relation || 'Cuidador'} · ${formatPhone(caregivers[0].phone)}`
+    : 'No hay cuidador vinculado';
+  document.getElementById('emg-pac-direccion').textContent = patient.address || 'Sin dirección registrada';
+  document.getElementById('emg-contacts-count').textContent = caregivers.length;
+  document.getElementById('sos-confirm-msg').textContent = caregivers.length
+    ? `Contactando a ${caregivers.map(c => c.fullName.split(' ')[0]).join(', ')} · Compartiendo ubicación GPS · ETA estimado: 8 minutos`
+    : 'No hay cuidadores vinculados. Simulación de protocolo de emergencia · ETA estimado: 8 minutos';
+
+  const emgFamEl = document.getElementById('emg-familiares');
+  emgFamEl.innerHTML = '';
+  caregivers.slice(1).forEach((c, idx) => {
+    const bgColors = ['rgba(255,255,255,.12)','rgba(52,211,154,.12)','rgba(29,78,216,.12)'];
+    const div = document.createElement('div');
+    div.className = 'contact-row';
+    div.innerHTML = `
+      <div class="con-av" style="background:${bgColors[idx % bgColors.length]};color:rgba(255,255,255,.7)">${escapeHtml(avatarFromName(c.fullName))}</div>
+      <div><h4>${escapeHtml(c.fullName)}</h4><p>${escapeHtml(c.relation || 'Cuidador')} · ${escapeHtml(formatPhone(c.phone))}</p></div>
+      <button class="call-btn">📞 Llamar</button>
+    `;
+    emgFamEl.appendChild(div);
+  });
+}
+
+function fillTags(containerId, items, cls, emptyLabel='No registrados') {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+  if (!items || items.length === 0) {
+    el.innerHTML = `<span style="font-size:13px;color:var(--muted2)">${escapeHtml(emptyLabel)}</span>`;
+    return;
+  }
+  items.forEach(item => {
+    const span = document.createElement('span');
+    span.className = cls;
+    span.textContent = item;
+    el.appendChild(span);
+  });
+}
+
+// ─────────────────────────────────
+// PERSISTENCIA DE PACIENTE
+// ─────────────────────────────────
+function saveCurrentPatient(patient) {
+  const db = loadDb();
+  const idx = db.patients.findIndex(p => p.id === patient.id);
+  if (idx >= 0) {
+    db.patients[idx] = patient;
+    saveDb(db);
+    currentPatient = patient;
+  }
+}
+
+// ─────────────────────────────────
+// RECORDATORIOS — MEDICACIÓN
+// ─────────────────────────────────
+function getSortedMedications() {
+  return [...(currentPatient.medSchedule || [])].sort((a, b) => {
+    const ta = a.time || '99:99';
+    const tb = b.time || '99:99';
+    return ta.localeCompare(tb);
+  });
+}
+function renderMedicationList() {
+  const list = document.getElementById('med-list');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const meds = getSortedMedications();
+  if (meds.length === 0) {
+    list.innerHTML = '<div class="empty-state">Todavía no hay medicaciones programadas. Usa el formulario para agregar una.</div>';
+    return;
+  }
+
+  meds.forEach(med => {
+    const card = document.createElement('div');
+    card.className = 'schedule-card';
+    card.innerHTML = `
+      <div class="schedule-icon">💊</div>
+      <div class="schedule-main">
+        <div class="schedule-title">${escapeHtml(med.name)}</div>
+        <div class="schedule-sub">${escapeHtml(med.dose || 'Sin dosis especificada')} · ${escapeHtml(med.notes || 'Sin notas adicionales')}</div>
+      </div>
+      <div class="schedule-right">
+        <div class="schedule-time">${escapeHtml(med.time || '—')}</div>
+        <div class="schedule-tags">
+          <span class="schedule-tag">${med.taken ? 'Tomada' : 'Pendiente'}</span>
+        </div>
+        <div class="schedule-actions">
+          <div class="taken-toggle ${med.taken ? 'checked' : ''}" onclick="toggleMedicationTaken('${med.id}')"></div>
+          <button class="mini-btn mini-btn-outline" onclick="editMedication('${med.id}')">Editar</button>
+          <button class="mini-btn mini-btn-danger" onclick="deleteMedication('${med.id}')">Eliminar</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+function saveMedication() {
+  const name = document.getElementById('med-name-input').value.trim();
+  const dose = document.getElementById('med-dose-input').value.trim();
+  const time = document.getElementById('med-time-input').value;
+  const notes = document.getElementById('med-notes-input').value.trim();
+
+  if (!name) return alert('Ingresa el nombre del medicamento.');
+  if (!currentPatient.medSchedule) currentPatient.medSchedule = [];
+  if (!currentPatient.medsBase) currentPatient.medsBase = [];
+
+  if (editingMedicationId) {
+    const med = currentPatient.medSchedule.find(item => item.id === editingMedicationId);
+    if (med) {
+      med.name = name;
+      med.dose = dose;
+      med.time = time;
+      med.notes = notes;
+    }
+  } else {
+    currentPatient.medSchedule.push({
+      id: uid('med'),
+      name,
+      dose,
+      time,
+      notes,
+      taken: false
+    });
+  }
+
+  const medsBaseNorm = currentPatient.medsBase.map(normalizeText);
+  if (!medsBaseNorm.includes(normalizeText(name))) currentPatient.medsBase.push(name);
+
+  saveCurrentPatient(currentPatient);
+  populateGlobalUI(getCurrentContext());
+  renderMedicationList();
+  resetMedicationForm();
+}
+function editMedication(id) {
+  const med = (currentPatient.medSchedule || []).find(item => item.id === id);
+  if (!med) return;
+  editingMedicationId = id;
+  setInputValue('med-name-input', med.name);
+  setInputValue('med-dose-input', med.dose || '');
+  setInputValue('med-time-input', med.time || '');
+  setInputValue('med-notes-input', med.notes || '');
+}
+function deleteMedication(id) {
+  if (!confirm('¿Eliminar esta medicación?')) return;
+  currentPatient.medSchedule = (currentPatient.medSchedule || []).filter(item => item.id !== id);
+  saveCurrentPatient(currentPatient);
+  populateGlobalUI(getCurrentContext());
+  renderMedicationList();
+  resetMedicationForm();
+}
+function toggleMedicationTaken(id) {
+  const med = (currentPatient.medSchedule || []).find(item => item.id === id);
+  if (!med) return;
+  med.taken = !med.taken;
+  saveCurrentPatient(currentPatient);
+  renderMedicationList();
+}
+function resetMedicationForm() {
+  editingMedicationId = null;
+  ['med-name-input','med-dose-input','med-time-input','med-notes-input'].forEach(id => setInputValue(id, ''));
+}
+
+// ─────────────────────────────────
+// RECORDATORIOS — CITAS / CALENDARIO
+// ─────────────────────────────────
+function getSortedAppointments() {
+  return [...(currentPatient.appointments || [])].sort((a, b) => {
+    const da = `${a.date || ''} ${a.time || ''}`;
+    const db = `${b.date || ''} ${b.time || ''}`;
+    return da.localeCompare(db);
+  });
+}
+function saveAppointment() {
+  const title = document.getElementById('appt-title-input').value.trim();
+  const place = document.getElementById('appt-place-input').value.trim();
+  const date = document.getElementById('appt-date-input').value;
+  const time = document.getElementById('appt-time-input').value;
+
+  if (!title || !date) return alert('Ingresa al menos el título y la fecha de la cita.');
+  if (!currentPatient.appointments) currentPatient.appointments = [];
+
+  if (editingAppointmentId) {
+    const appt = currentPatient.appointments.find(item => item.id === editingAppointmentId);
+    if (appt) {
+      appt.title = title;
+      appt.place = place;
+      appt.date = date;
+      appt.time = time;
+    }
+  } else {
+    currentPatient.appointments.push({
+      id: uid('appt'),
+      title,
+      place,
+      date,
+      time
+    });
+  }
+
+  selectedCalendarDate = date;
+  saveCurrentPatient(currentPatient);
+  renderCalendar();
+  renderAppointmentsList();
+  resetAppointmentForm();
+}
+function editAppointment(id) {
+  const appt = (currentPatient.appointments || []).find(item => item.id === id);
+  if (!appt) return;
+  editingAppointmentId = id;
+  setInputValue('appt-title-input', appt.title);
+  setInputValue('appt-place-input', appt.place || '');
+  setInputValue('appt-date-input', appt.date || '');
+  setInputValue('appt-time-input', appt.time || '');
+  selectedCalendarDate = appt.date || selectedCalendarDate;
+  renderCalendar();
+}
+function deleteAppointment(id) {
+  if (!confirm('¿Eliminar esta cita?')) return;
+  currentPatient.appointments = (currentPatient.appointments || []).filter(item => item.id !== id);
+  saveCurrentPatient(currentPatient);
+  renderCalendar();
+  renderAppointmentsList();
+  resetAppointmentForm();
+}
+function resetAppointmentForm() {
+  editingAppointmentId = null;
+  ['appt-title-input','appt-place-input','appt-date-input','appt-time-input'].forEach(id => setInputValue(id, ''));
+}
+function changeCalendarMonth(offset) {
+  calendarState = new Date(calendarState.getFullYear(), calendarState.getMonth() + offset, 1);
+  renderCalendar();
+}
+function renderCalendar() {
+  const label = document.getElementById('calendar-month-label');
+  const grid = document.getElementById('calendar-grid');
+  const badge = document.getElementById('selected-date-badge');
+  if (!label || !grid) return;
+
+  label.textContent = calendarState.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+  if (badge) badge.textContent = `Fecha seleccionada: ${formatHumanDate(selectedCalendarDate)}`;
+
+  const year = calendarState.getFullYear();
+  const month = calendarState.getMonth();
+  const first = new Date(year, month, 1);
+  const startDay = (first.getDay() + 6) % 7; // lunes=0
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
+  const appointments = currentPatient.appointments || [];
+
+  grid.innerHTML = '';
+  for (let i = 0; i < 42; i++) {
+    let dayNum, cellDate, muted = false;
+    if (i < startDay) {
+      dayNum = prevMonthDays - startDay + i + 1;
+      cellDate = formatDateLocal(new Date(year, month - 1, dayNum));
+      muted = true;
+    } else if (i >= startDay + daysInMonth) {
+      dayNum = i - (startDay + daysInMonth) + 1;
+      cellDate = formatDateLocal(new Date(year, month + 1, dayNum));
+      muted = true;
+    } else {
+      dayNum = i - startDay + 1;
+      cellDate = formatDateLocal(new Date(year, month, dayNum));
+    }
+
+    const dayAppointments = appointments.filter(item => item.date === cellDate);
+    const isToday = cellDate === formatDateLocal(new Date());
+    const isSelected = cellDate === selectedCalendarDate;
+
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = `calendar-day${muted ? ' muted' : ''}${isToday ? ' today' : ''}${isSelected ? ' selected' : ''}`;
+    cell.onclick = () => {
+      selectedCalendarDate = cellDate;
+      setInputValue('appt-date-input', cellDate);
+      renderCalendar();
+    };
+    cell.innerHTML = `
+      <div class="calendar-day-num">${dayNum}</div>
+      <div class="calendar-dot-wrap">${dayAppointments.slice(0, 4).map(() => '<span class="calendar-dot"></span>').join('')}</div>
+      <div class="calendar-count">${dayAppointments.length ? `${dayAppointments.length} cita(s)` : ''}</div>
+    `;
+    grid.appendChild(cell);
+  }
+}
+function renderAppointmentsList() {
+  const list = document.getElementById('appt-list');
+  if (!list) return;
+  const appointments = getSortedAppointments();
+  list.innerHTML = '';
+  if (appointments.length === 0) {
+    list.innerHTML = '<div class="empty-state">Todavía no hay citas registradas. Usa el calendario o el formulario para agregar una.</div>';
+    return;
+  }
+
+  appointments.forEach(appt => {
+    const card = document.createElement('div');
+    card.className = 'schedule-card';
+    card.innerHTML = `
+      <div class="schedule-icon">📅</div>
+      <div class="schedule-main">
+        <div class="schedule-title">${escapeHtml(appt.title)}</div>
+        <div class="schedule-sub">${escapeHtml(appt.place || 'Sin lugar especificado')}</div>
+      </div>
+      <div class="schedule-right">
+        <div class="schedule-time">${escapeHtml(appt.time || '—')}</div>
+        <div class="schedule-tags">
+          <span class="schedule-tag">${escapeHtml(formatHumanDate(appt.date))}</span>
+        </div>
+        <div class="schedule-actions">
+          <button class="mini-btn mini-btn-outline" onclick="editAppointment('${appt.id}')">Editar</button>
+          <button class="mini-btn mini-btn-danger" onclick="deleteAppointment('${appt.id}')">Eliminar</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// ─────────────────────────────────
+// NAVEGACIÓN Y VITALES
+// ─────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+  window.scrollTo(0, 0);
+}
+function jitter(val, min, max, step) {
+  return Math.max(min, Math.min(max, val + (Math.random() * step * 2 - step)));
+}
+let hrV = 78, spo2V = 97, tempV = 36.8, gluV = 142;
+setInterval(() => { hrV = jitter(hrV,60,102,2); const el=document.getElementById('hr-val'); if(el) el.textContent=Math.round(hrV); }, 2600);
+setInterval(() => { spo2V = jitter(spo2V,94,99,1); const el=document.getElementById('spo2-val'); if(el) el.textContent=Math.round(spo2V); }, 3800);
+setInterval(() => { tempV = jitter(tempV,36.2,37.3,0.08); const el=document.getElementById('temp-val'); if(el) el.textContent=tempV.toFixed(1); }, 5200);
+setInterval(() => { gluV = jitter(gluV,110,160,3); const el=document.getElementById('glu-val'); if(el) el.textContent=Math.round(gluV); }, 4500);
+
+// ─────────────────────────────────
+// IA CHAT
+// ─────────────────────────────────
+const aiResponses = [
+  "He revisado el historial disponible. Mantén el monitoreo constante y, si los síntomas continúan, contacta al médico tratante.",
+  "Según los datos visibles, la prioridad ahora es no olvidar la medicación y vigilar cualquier cambio en signos vitales.",
+  "Puedo ayudarte a revisar citas, medicación y alertas del paciente, pero no reemplazo la valoración médica profesional.",
+  "Si el paciente presenta dolor fuerte en el pecho, falta de aire o desmayo, activa de inmediato el protocolo de emergencia.",
+  "Recuerda registrar las citas en el calendario para que el seguimiento del paciente quede mejor organizado."
+];
+let aiIdx = 0, aiTyping = false;
+
+function sendChat() {
+  if (aiTyping) return;
+  const field = document.getElementById('ai-field');
+  const msg = field.value.trim();
+  if (!msg) return;
+  const container = document.getElementById('chat-messages');
+
+  const userMsg = document.createElement('div');
+  userMsg.className = 'ai-msg ai-to';
+  userMsg.textContent = msg;
+  container.appendChild(userMsg);
+  field.value = '';
+  container.scrollTop = container.scrollHeight;
+
+  aiTyping = true;
+  const typing = document.createElement('div');
+  typing.className = 'ai-typing';
+  typing.id = 'typing-indicator';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  container.appendChild(typing);
+  container.scrollTop = container.scrollHeight;
+
+  setTimeout(() => {
+    const indicator = document.getElementById('typing-indicator');
+    if (indicator) indicator.remove();
+    const reply = document.createElement('div');
+    reply.className = 'ai-msg ai-from';
+    reply.textContent = aiResponses[aiIdx % aiResponses.length];
+    aiIdx++;
+    container.appendChild(reply);
+    container.scrollTop = container.scrollHeight;
+    aiTyping = false;
+  }, 900);
+}
+function sendChip(text) {
+  document.getElementById('ai-field').value = text;
+  sendChat();
+}
+
+// ─────────────────────────────────
+// EMERGENCIA
+// ─────────────────────────────────
+function activateSOS() {
+  const box = document.getElementById('sos-confirm');
+  if (box) box.classList.add('show');
+  const btn = document.querySelector('.sos-btn');
+  if (btn) {
+    btn.textContent = '🚨 EMERGENCIA ACTIVADA — Contactando…';
+    btn.style.background = '#7F1D1D';
+    btn.style.animation = 'none';
+  }
+}
+
+// ─────────────────────────────────
+// MISC
+// ─────────────────────────────────
+function escapeHtml(str='') {
+ return String(str)
+ .replace(/&/g, '&amp;')
+ .replace(/</g, '&lt;')
+ .replace(/>/g, '&gt;')
+ .replace(/"/g, '&quot;')
+ .replace(/'/g, '&#39;');
+}
+// ─────────────────────────────────
+// INICIALIZACIÓN
+// ─────────────────────────────────
+
+// ─────────────────────────────────
+// VALIDACIÓN EN TIEMPO REAL EN INPUTS
+// ─────────────────────────────────
+function blockNumbers(e) {
+  // Block digits 0-9
+  if (/[0-9]/.test(e.key) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End'].includes(e.key)) {
+    e.preventDefault();
+  }
+}
+function blockLetters(e) {
+  // Allow digits, +, -, spaces, Backspace, Delete, arrows, Tab
+  const allowed = ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End','+',' '];
+  if (!allowed.includes(e.key) && !/^[0-9]$/.test(e.key)) {
+    e.preventDefault();
+  }
+}
+function blockLettersStrict(e) {
+  // Only digits, no spaces
+  const allowed = ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End'];
+  if (!allowed.includes(e.key) && !/^[0-9]$/.test(e.key)) {
+    e.preventDefault();
+  }
+}
+function attachInputGuards() {
+  // Name fields → block numbers
+  ['rp-fullname','rc-fullname','rc-patient-name'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('keydown', blockNumbers);
+      el.addEventListener('input', function() {
+        // also strip numbers pasted
+        const cur = this.selectionStart;
+        const clean = this.value.replace(/[0-9]/g, '');
+        if (clean !== this.value) {
+          this.value = clean;
+          this.setSelectionRange(cur - 1, cur - 1);
+        }
+      });
+    }
+  });
+  // Cédula fields → only digits (strict)
+  ['rp-id','rc-id','rc-patient-id'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('keydown', blockLettersStrict);
+      el.addEventListener('input', function() {
+        const cur = this.selectionStart;
+        const clean = this.value.replace(/[^0-9]/g, '');
+        if (clean !== this.value) {
+          this.value = clean;
+          this.setSelectionRange(cur, cur);
+        }
+      });
+    }
+  });
+  // Phone fields → digits and +
+  ['rp-phone','rc-phone'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('keydown', blockLetters);
+      el.addEventListener('input', function() {
+        const cur = this.selectionStart;
+        const clean = this.value.replace(/[^0-9+ ]/g, '');
+        if (clean !== this.value) {
+          this.value = clean;
+          this.setSelectionRange(cur, cur);
+        }
+      });
+    }
+  });
+}
+
+setupSimpleTagInput('rp-condition-input', 'rp-wrap-conditions', 'patientConditions');
+setupSimpleTagInput('rp-allergy-input', 'rp-wrap-allergies', 'patientAllergies');
+setupSimpleTagInput('rp-med-input', 'rp-wrap-meds', 'patientMeds');
+attachInputGuards();
+
+function goToLogin() {
+  document.getElementById('landing-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  switchTab('login');
+}
+function goToRegister() {
+  document.getElementById('landing-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  switchTab('register');
+}
+
+// Patch doLogout to return to landing
+const _origLogout = doLogout;
+
+(function boot() {
+  const session = loadSession();
+  if (session) {
+    currentSession = session;
+    launchApp();
+  } else {
+    currentSession = null;
+    document.getElementById('landing-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    setTimeout(()=>{ try{ setupGuestUI(); }catch(e){} }, 0);
+  }
+})();
+
+
+
+// ═══════════════════════════════════════════════
+// VITALSYNC · FIX PACK 3
+// - Reportes: gráfica oculta hasta botón (sin texto feo)
+// - Emergencia: mapa dentro de la app (iframe) + link real a Maps
+// - Recordatorios: glucosa manual con historial
+// - Registro paciente: botones para tags en móvil
+// - IA: responde también sobre citas del calendario
+// ═══════════════════════════════════════════════
+
+function toast(msg, type='info'){
+  const el = document.getElementById('vs-toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.border = type==='danger' ? '1px solid rgba(252,165,165,.6)' : type==='ok' ? '1px solid rgba(52,211,154,.6)' : '1px solid rgba(255,255,255,.18)';
+  el.classList.add('show');
+  clearTimeout(window.__vs_toast_t);
+  window.__vs_toast_t = setTimeout(()=>el.classList.remove('show'), 3200);
+}
+
+function wireMobileTagButtons(){
+  document.getElementById('btn-add-condition')?.addEventListener('click', ()=>{
+    const input = document.getElementById('rp-condition-input');
+    const wrap = document.getElementById('rp-wrap-conditions');
+    if(input && wrap && input.value.trim()) addRegisterTag('patientConditions', input.value.trim(), wrap, input);
+    else toast('Escribe una condición primero.', 'info');
+  });
+  document.getElementById('btn-add-allergy')?.addEventListener('click', ()=>{
+    const input = document.getElementById('rp-allergy-input');
+    const wrap = document.getElementById('rp-wrap-allergies');
+    if(input && wrap && input.value.trim()) addRegisterTag('patientAllergies', input.value.trim(), wrap, input);
+    else toast('Escribe una alergia primero.', 'info');
+  });
+  document.getElementById('btn-add-med')?.addEventListener('click', ()=>{
+    const input = document.getElementById('rp-med-input');
+    const wrap = document.getElementById('rp-wrap-meds');
+    if(input && wrap && input.value.trim()) addRegisterTag('patientMeds', input.value.trim(), wrap, input);
+    else toast('Escribe un medicamento primero.', 'info');
+  });
+}
+
+const GLU_KEY = 'vs_glucose_history_v3';
+function loadGlucoseHistory(){
+  try{ return JSON.parse(localStorage.getItem(GLU_KEY) || '[]'); }catch(e){ return []; }
+}
+function saveGlucoseHistory(list){
+  localStorage.setItem(GLU_KEY, JSON.stringify(list));
+}
+function glucoseFlag(val){
+  if(val >= 180) return {label:'Alta', cls:'hp-crit'};
+  if(val >= 140) return {label:'Elevada', cls:'hp-warn'};
+  if(val < 70) return {label:'Baja', cls:'hp-crit'};
+  return {label:'Normal', cls:'hp-ok'};
+}
+function renderGlucoseHistory(){
+  const listEl = document.getElementById('glu-history');
+  if(!listEl) return;
+  const quick = document.getElementById('glu-quick');
+  const lastEl = document.getElementById('glu-last');
+  const avgEl = document.getElementById('glu-avg');
+  const flagEl = document.getElementById('glu-flag');
+
+  const list = loadGlucoseHistory();
+  listEl.innerHTML = '';
+  if(!list.length){
+    listEl.innerHTML = '<div class="empty-state">Aún no hay registros. Agrega una lectura para iniciar.</div>';
+    if(quick) quick.textContent = 'Sin datos aún. Registra lecturas para ver tendencias.';
+    if(lastEl) lastEl.textContent = '—';
+    if(avgEl) avgEl.textContent = '—';
+    if(flagEl) flagEl.textContent = '—';
+    return;
+  }
+  const last = list[list.length-1];
+  const last7 = list.slice(-7);
+  const avg7 = Math.round(last7.reduce((a,b)=>a+b.value,0)/last7.length);
+  const avgFlag = glucoseFlag(avg7);
+
+  if(lastEl) lastEl.textContent = last.value;
+  if(avgEl) avgEl.textContent = avg7;
+  if(flagEl) flagEl.textContent = avgFlag.label;
+  if(quick){
+    quick.textContent = avg7 >= 140 ? '⚠️ Tendencia alta: revisa dieta/medicación y monitorea síntomas.' : '✅ Tendencia estable: sigue con el plan y registra lecturas.';
+  }
+
+  last7.slice().reverse().forEach(item=>{
+    const d = new Date(item.ts);
+    const hh = String(d.getHours()).padStart(2,'0');
+    const mm = String(d.getMinutes()).padStart(2,'0');
+    const day = d.toLocaleDateString('es-CO',{day:'2-digit',month:'short'});
+    const f = glucoseFlag(item.value);
+    const row = document.createElement('div');
+    row.className = 'hist-item';
+    row.innerHTML = `
+      <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--ink);min-width:52px">${item.value}</div>
+      <span class="hist-pill ${f.cls}">${f.label}</span>
+      <div style="margin-left:auto;text-align:right">
+        <div style="font-size:11px;font-weight:700;color:var(--ink)">${day} · ${hh}:${mm}</div>
+        <div style="font-size:10px;color:var(--muted2)">${item.moment}</div>
+      </div>
+    `;
+    listEl.appendChild(row);
+  });
+}
+function saveGlucoseManual(){
+  const input = document.getElementById('glu-manual-input');
+  const moment = document.getElementById('glu-moment');
+  const v = Number(input?.value);
+  if(!v || v < 40 || v > 500) return toast('Ingresa un valor válido (40–500).', 'info');
+  const item = { id: uid('glu'), value: v, moment: moment?.value || 'ayunas', ts: new Date().toISOString() };
+  const list = loadGlucoseHistory();
+  list.push(item);
+  saveGlucoseHistory(list);
+  if(input) input.value = '';
+  renderGlucoseHistory();
+  toast('Lectura guardada.', 'ok');
+}
+function loadGlucoseDemo(){
+  const base = loadGlucoseHistory();
+  for(let i=0;i<7;i++){
+    const d = new Date();
+    d.setDate(d.getDate() - (6-i));
+    base.push({
+      id: uid('glu'),
+      value: Math.round(105 + Math.random()*85),
+      moment: ['ayunas','antes','despues','noche'][i%4],
+      ts: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7 + i%5, 10).toISOString()
+    });
+  }
+  saveGlucoseHistory(base);
+  renderGlucoseHistory();
+  toast('Demo de glucosa cargado.', 'ok');
+}
+
+function setWeekChartVisible(show){
+  const wrap = document.getElementById('week-chart-wrap');
+  const btn = document.getElementById('btn-toggle-week-chart');
+  if(!wrap) return;
+  wrap.style.display = show ? 'block' : 'none';
+  if(btn) btn.textContent = show ? '📉 Ocultar gráfica' : '📈 Mostrar gráfica';
+}
+
+const WEEK_DEMO = {
+  week: Array.from({length:7}).map((_,i)=>{
+    const d = new Date();
+    d.setDate(d.getDate() - (6-i));
+    const date = formatDateLocal(d);
+    const glucose = Math.round(115 + Math.random()*55);
+    const hr = Math.round(68 + Math.random()*22);
+    const spo2 = Math.round(95 + Math.random()*4);
+    const bp = `${Math.round(118+Math.random()*18)}/${Math.round(76+Math.random()*14)}`;
+    return {date, glucose, hr, spo2, bp};
+  })
+};
+
+function analyzeWeek(week){
+  const safe = (week||[]).slice(-7);
+  const glu = safe.map(d=>Number(d.glucose)).filter(n=>!isNaN(n));
+  const spo2 = safe.map(d=>Number(d.spo2)).filter(n=>!isNaN(n));
+  const hr = safe.map(d=>Number(d.hr)).filter(n=>!isNaN(n));
+  const avg = (arr)=> arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length) : null;
+  const avgG = avg(glu);
+  let sys=[], dia=[];
+  safe.forEach(d=>{
+    if(typeof d.bp === 'string' && d.bp.includes('/')){
+      const [s,di] = d.bp.split('/').map(x=>parseInt(x,10));
+      if(!isNaN(s)) sys.push(s);
+      if(!isNaN(di)) dia.push(di);
+    }
+  });
+  const avgSys = avg(sys);
+  const avgDia = avg(dia);
+  const avgS = avg(spo2);
+  const avgHR = avg(hr);
+  let risk = 0;
+  if(avgG != null){
+    if(avgG >= 180) risk += 3;
+    else if(avgG >= 150) risk += 2;
+    else if(avgG >= 140) risk += 1;
+    else if(avgG < 70) risk += 3;
+  }
+  if(avgS != null && avgS < 92) risk += 2;
+  if(avgHR != null && (avgHR > 105 || avgHR < 55)) risk += 1;
+  if(avgSys != null && avgSys >= 140) risk += 1;
+  let label = 'Normal';
+  if(risk >= 4) label = 'Crítico';
+  else if(risk >= 2) label = 'Atención';
+  return {avgG, avgSys, avgDia, risk, label, week: safe};
+}
+
+function drawWeekChart(points){
+  const canvas = document.getElementById('week-chart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+  canvas.height = Math.floor(120 * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  const w = rect.width;
+  const h = 120;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle = 'rgba(11,168,122,0.18)';
+  ctx.strokeRect(0.5,0.5,w-1,h-1);
+
+  if(!points || points.length < 2){
+    return; // sin texto feo
+  }
+
+  const vals = points.map(p=>p.value);
+  let minV = Math.min(...vals), maxV = Math.max(...vals);
+  if(minV === maxV){ minV -= 1; maxV += 1; }
+
+  const padL=14, padR=10, padT=14, padB=20;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  ctx.strokeStyle = 'rgba(11,168,122,0.10)';
+  for(let i=0;i<3;i++){
+    const y = padT + (plotH/2)*i;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL+plotW, y);
+    ctx.stroke();
+  }
+
+  const xStep = plotW/(points.length-1);
+  const yFor = v => padT + (maxV - v) * (plotH/(maxV-minV));
+
+  ctx.strokeStyle = '#0BA87A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((p,i)=>{
+    const x = padL + xStep*i;
+    const y = yFor(p.value);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  ctx.fillStyle = '#0BA87A';
+  points.forEach((p,i)=>{
+    const x = padL + xStep*i;
+    const y = yFor(p.value);
+    ctx.beginPath();
+    ctx.arc(x,y,3,0,Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function renderWeekUI(result){
+  const kpis = document.getElementById('week-kpis');
+  const sum = document.getElementById('week-summary');
+  if(!kpis || !sum) return;
+  kpis.style.display = 'grid';
+  document.getElementById('kpi-glu').textContent = result.avgG!=null ? Math.round(result.avgG)+' mg/dL' : '—';
+  document.getElementById('kpi-bp').textContent = (result.avgSys!=null && result.avgDia!=null) ? `${Math.round(result.avgSys)}/${Math.round(result.avgDia)}` : '—';
+  document.getElementById('kpi-risk').textContent = result.label;
+
+  sum.textContent = result.label==='Crítico' ? '🚨 Semana con riesgo alto: revisa glucosa/SpO₂/presión y considera evaluación médica.'
+    : result.label==='Atención' ? '⚠️ Semana con señales de atención: monitorea y ajusta hábitos/medicación.'
+    : '✅ Semana estable: mantén seguimiento y hábitos.';
+
+  const pts = (result.week||[]).map(d=>({date:d.date, value:Number(d.glucose)})).filter(p=>!isNaN(p.value));
+  drawWeekChart(pts);
+}
+
+function loadWeekDemo(){
+  window.__vs_week = JSON.parse(JSON.stringify(WEEK_DEMO));
+  const sum = document.getElementById('week-summary');
+  if(sum) sum.textContent = 'Demo cargado. Presiona “Analizar” y luego “Mostrar gráfica”.';
+  toast('Demo semanal cargado.', 'ok');
+}
+
+function updateWeeklyFileName(){
+  const input = document.getElementById('weekly-json-file');
+  const out = document.getElementById('weekly-file-name');
+  if(!out) return;
+  const name = (input && input.files && input.files[0]) ? input.files[0].name : '';
+  out.textContent = name ? name : 'Sin archivo seleccionado';
+}
+
+function handleWeeklyFile(ev){
+  const f = ev.target.files && ev.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const obj = JSON.parse(reader.result);
+      if(!obj || !Array.isArray(obj.week)) throw new Error('Formato inválido');
+      window.__vs_week = obj;
+      toast('JSON semanal cargado.', 'ok');
+      const sum = document.getElementById('week-summary');
+      if(sum) sum.textContent = `Datos cargados: ${obj.week.length} registro(s). Presiona “Analizar” y luego “Mostrar gráfica”.`;
+    }catch(e){
+      toast('No pude leer ese JSON. Revisa el formato.', 'danger');
+    }
+  };
+  reader.readAsText(f);
+}
+
+function analyzeWeekNow(){
+  if(!window.__vs_week || !Array.isArray(window.__vs_week.week)) return toast('Primero carga un JSON o usa el demo.', 'info');
+  const result = analyzeWeek(window.__vs_week.week);
+  renderWeekUI(result);
+  toast('Análisis listo. Puedes mostrar la gráfica.', 'ok');
+}
+
+function clearWeek(){
+  window.__vs_week = null;
+  const sum = document.getElementById('week-summary');
+  if(sum) sum.textContent = 'Aún no hay datos cargados.';
+  document.getElementById('week-kpis') && (document.getElementById('week-kpis').style.display = 'none');
+  drawWeekChart([]);
+  setWeekChartVisible(false);
+  toast('Registro semanal limpiado.', 'ok');
+}
+
+let __vs_gps_watch = null;
+function gpsUpdateUI(lat, lon, acc){
+  const frame = document.getElementById('gps-map-frame');
+  const status = document.getElementById('gps-status');
+  const link = document.getElementById('gps-open-maps');
+  const mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+  const embedUrl = `https://www.google.com/maps?q=${lat},${lon}&z=16&output=embed`;
+  if(frame) frame.src = embedUrl;
+  if(link) link.href = mapsUrl;
+  if(status) status.textContent = `Ubicación activa · Actualizado (±${acc?Math.round(acc):'—'} m)`;
+}
+function gpsStart(){
+  if(!navigator.geolocation) return toast('Geolocalización no soportada.', 'info');
+  if(__vs_gps_watch!=null) return;
+  document.getElementById('btn-gps-start') && (document.getElementById('btn-gps-start').disabled = true);
+  document.getElementById('btn-gps-stop') && (document.getElementById('btn-gps-stop').disabled = false);
+  __vs_gps_watch = navigator.geolocation.watchPosition(
+    (pos)=>{ const {latitude, longitude, accuracy} = pos.coords; gpsUpdateUI(latitude, longitude, accuracy); },
+    ()=>{ toast('No pude obtener ubicación. Revisa permisos.', 'info'); gpsStop(); },
+    {enableHighAccuracy:true, maximumAge:1000, timeout:8000}
+  );
+  toast('Ubicación activada.', 'ok');
+}
+function gpsStop(){
+  if(__vs_gps_watch==null) return;
+  try{ navigator.geolocation.clearWatch(__vs_gps_watch); }catch(e){}
+  __vs_gps_watch = null;
+  document.getElementById('btn-gps-start') && (document.getElementById('btn-gps-start').disabled = false);
+  document.getElementById('btn-gps-stop') && (document.getElementById('btn-gps-stop').disabled = true);
+  const status = document.getElementById('gps-status');
+  if(status) status.textContent = 'Mapa apagado. Activa la ubicación para visualizar.';
+  toast('Ubicación detenida.', 'ok');
+}
+
+function aiSmartReply(userText){
+  const q = (userText||'').toLowerCase();
+
+  if(q.includes('cita') || q.includes('calendario') || q.includes('consulta')){
+    const appts = (currentPatient && currentPatient.appointments) ? currentPatient.appointments : [];
+    if(!appts.length) return 'No veo citas registradas. Puedes agregarlas en Recordatorios → Calendario de citas.';
+    const now = new Date();
+    const parsed = appts.map(a=>{
+      const dt = new Date((a.date||'') + 'T' + ((a.time||'') || '00:00'));
+      return {...a, __dt: dt};
+    }).filter(a=>!isNaN(a.__dt.getTime()));
+    parsed.sort((a,b)=>a.__dt-b.__dt);
+    const next = parsed.find(a=>a.__dt >= now) || parsed[0];
+    const when = next.__dt.toLocaleString('es-CO',{weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+    return `📅 Próxima cita: ${next.title || 'Cita'} · ${when}${next.place ? ' · ' + next.place : ''}.`;
+  }
+
+  if(q.includes('glucosa') || q.includes('azucar')){
+    const hist = loadGlucoseHistory();
+    const last = hist.length ? hist[hist.length-1].value : null;
+    if(last==null) return 'Aún no hay registros manuales de glucosa. Puedes agregarlos en Recordatorios → Registro manual de glucosa.';
+    if(last >= 180) return `⚠️ Última glucosa: ${last} mg/dL (alta). Revisa dieta/medicación y considera contactar a tu médico.`;
+    if(last < 70) return `🚨 Última glucosa: ${last} mg/dL (baja). Toma una fuente de azúcar rápida y evalúa síntomas.`;
+    const last7 = hist.slice(-7);
+    const avg7 = Math.round(last7.reduce((a,b)=>a+b.value,0)/last7.length);
+    return `✅ Última glucosa: ${last} mg/dL. Promedio reciente (7): ${avg7} mg/dL.`;
+  }
+
+  if(q.includes('medic') || q.includes('dosis') || q.includes('pastill')){
+    const meds = (currentPatient && currentPatient.medSchedule) ? currentPatient.medSchedule : [];
+    if(!meds.length) return 'No veo medicación programada. Puedes agregarla en Recordatorios.';
+    const next = [...meds].filter(m=>m.time).sort((a,b)=>a.time.localeCompare(b.time))[0];
+    return next ? `La próxima medicación programada es: ${next.name} a las ${next.time}.` : 'Tienes medicación registrada pero sin hora. Puedes editarla en Recordatorios.';
+  }
+
+  if(q.includes('signos') || q.includes('vital') || q.includes('presion') || q.includes('oxigen')){
+    const hr = document.getElementById('hr-val')?.textContent;
+    const spo2 = document.getElementById('spo2-val')?.textContent;
+    const bp = document.getElementById('bp-val')?.textContent;
+    const temp = document.getElementById('temp-val')?.textContent;
+    return `En este momento (demo): FC ${hr} bpm, SpO₂ ${spo2}%, PA ${bp} mmHg, Temp ${temp}°C.`;
+  }
+
+  if(q.includes('emergencia') || q.includes('sos') || q.includes('urgente')){
+    return 'Si hay dolor fuerte en el pecho, falta de aire, desmayo, confusión severa o signos críticos, activa 🚨 Emergencia. Si es leve, monitorea y contacta al médico.';
+  }
+
+  return 'Puedo ayudarte con glucosa, medicación, signos vitales, citas del calendario y emergencia. Prueba: “¿Cuál es mi próxima cita?”';
+}
+
+sendChat = function(){
+  if (aiTyping) return;
+  const field = document.getElementById('ai-field');
+  const msg = field.value.trim();
+  if (!msg) return;
+  const container = document.getElementById('chat-messages');
+  const userMsg = document.createElement('div');
+  userMsg.className = 'ai-msg ai-to';
+  userMsg.textContent = msg;
+  container.appendChild(userMsg);
+  field.value = '';
+  container.scrollTop = container.scrollHeight;
+  aiTyping = true;
+
+  const typing = document.createElement('div');
+  typing.className = 'ai-typing';
+  typing.id = 'typing-indicator';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  container.appendChild(typing);
+  container.scrollTop = container.scrollHeight;
+
+  setTimeout(()=>{
+    document.getElementById('typing-indicator')?.remove();
+    const reply = document.createElement('div');
+    reply.className = 'ai-msg ai-from';
+    reply.textContent = aiSmartReply(msg);
+    container.appendChild(reply);
+    container.scrollTop = container.scrollHeight;
+    aiTyping = false;
+  }, 650);
+};
+
+function setupFixPack3(){
+  wireMobileTagButtons();
+
+  document.getElementById('btn-save-glucose')?.addEventListener('click', saveGlucoseManual);
+  document.getElementById('btn-load-glu-demo')?.addEventListener('click', loadGlucoseDemo);
+  document.getElementById('btn-clear-glucose')?.addEventListener('click', ()=>{
+    if(!confirm('¿Borrar historial de glucosa?')) return;
+    saveGlucoseHistory([]);
+    renderGlucoseHistory();
+    toast('Historial borrado.', 'ok');
+  });
+
+  document.getElementById('weekly-json-file')?.addEventListener('change', (e)=>{ updateWeeklyFileName(); handleWeeklyFile(e); });
+  document.getElementById('btn-load-week-demo')?.addEventListener('click', loadWeekDemo);
+  document.getElementById('btn-analyze-week')?.addEventListener('click', analyzeWeekNow);
+  document.getElementById('btn-clear-week')?.addEventListener('click', clearWeek);
+  document.getElementById('btn-toggle-week-chart')?.addEventListener('click', ()=>{
+    const wrap = document.getElementById('week-chart-wrap');
+    const isOpen = wrap && wrap.style.display !== 'none';
+    setWeekChartVisible(!isOpen);
+  });
+  setWeekChartVisible(false);
+
+  document.getElementById('btn-gps-start')?.addEventListener('click', gpsStart);
+  document.getElementById('btn-gps-stop')?.addEventListener('click', gpsStop);
+
+  renderGlucoseHistory();
+}
+
+setTimeout(()=>{ try{ setupFixPack3(); }catch(e){} }, 0);
+
+
+
+// ═══════════════════════════════════════════════
+// VITALSYNC · INVITADO / GATE MODE (v4)
+// ═══════════════════════════════════════════════
+function openAuth(mode='login'){
+  const landing = document.getElementById('landing-screen');
+  const auth = document.getElementById('auth-screen');
+  const app = document.getElementById('app-screen');
+  if(landing) landing.style.display = 'none';
+  if(app) app.style.display = 'block';
+  if(auth) auth.style.display = 'flex';
+  if(mode === 'register') switchTab('register');
+  else switchTab('login');
+}
+function showGate(targetPage){
+  const gate = document.getElementById('vs-gate');
+  const msg = document.getElementById('vs-gate-msg');
+  const labels = {paciente:'Paciente',reportes:'Reportes',ia:'IA Médica',recordatorios:'Recordatorios',emergencia:'Emergencia'};
+  if(msg) msg.textContent = `Para ver “${labels[targetPage] || targetPage}” debes iniciar sesión o crear una cuenta.`;
+  if(gate){ gate.style.display = 'flex'; gate.setAttribute('aria-hidden','false'); }
+}
+function closeGate(){
+  const gate = document.getElementById('vs-gate');
+  if(gate){ gate.style.display = 'none'; gate.setAttribute('aria-hidden','true'); }
+}
+function isGuest(){ return !currentSession; }
+function setupGuestUI(){
+  document.getElementById('landing-screen') && (document.getElementById('landing-screen').style.display='none');
+  document.getElementById('auth-screen') && (document.getElementById('auth-screen').style.display='none');
+  document.getElementById('app-screen') && (document.getElementById('app-screen').style.display='block');
+  const loginBtn = document.getElementById('nav-login-btn');
+  const userBox = document.getElementById('nav-user-logged');
+  if(loginBtn) loginBtn.style.display = 'flex';
+  if(userBox) userBox.style.display = 'none';
+  const nameEl = document.getElementById('pat-name-home');
+  const condEl = document.getElementById('pat-conditions-home');
+  const avEl = document.getElementById('pat-avatar-home');
+  if(nameEl) nameEl.textContent = 'Modo demo · Panel público';
+  if(condEl) condEl.textContent = 'Accede o regístrate para ver tus monitoreos, reportes y recordatorios.';
+  if(avEl) avEl.textContent = 'VS';
+  __vs_showPage_original('home');
+}
+const __vs_showPage_original = showPage;
+showPage = function(name){
+  if(isGuest() && name !== 'home'){
+    __vs_showPage_original('home');
+    showGate(name);
+    return;
+  }
+  const loginBtn = document.getElementById('nav-login-btn');
+  const userBox = document.getElementById('nav-user-logged');
+  if(!isGuest()){
+    if(loginBtn) loginBtn.style.display = 'none';
+    if(userBox) userBox.style.display = 'flex';
+  }
+  return __vs_showPage_original(name);
+};
+goToLogin = function(){ openAuth('login'); };
+goToRegister = function(){ openAuth('register'); };
+doLogout = function(){
+  if(isGuest()) return openAuth('login');
+  if(!confirm('¿Cerrar sesión?')) return;
+  clearSession();
+  currentPatient = null;
+  linkedCaregivers = [];
+  setupGuestUI();
+};
+
+</script>
+
+<div class="toast" id="vs-toast"></div>
+
+<div id="vs-gate" class="vs-gate" style="display:none" aria-hidden="true">
+  <div class="vs-gate-card">
+    <div class="vs-gate-top">
+      <div class="vs-gate-title" id="vs-gate-title">Acceso requerido</div>
+      <button class="vs-gate-x" type="button" onclick="closeGate()" aria-label="Cerrar">×</button>
+    </div>
+    <div class="vs-gate-body">
+      <p id="vs-gate-msg" style="margin:0;color:var(--muted);line-height:1.6;font-size:13px">Debes iniciar sesión o registrarte para ver esta sección.</p>
+      <div class="vs-gate-actions">
+        <button type="button" class="small-btn primary" onclick="openAuth('login');closeGate();">🔐 Iniciar sesión</button>
+        <button type="button" class="small-btn ghost" onclick="openAuth('register');closeGate();">✨ Crear cuenta</button>
+        <button type="button" class="small-btn danger" onclick="closeGate()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
